@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Lembra
+Comment=Lembretes de aniversário
+Exec=lembra-gtk
+Icon=x-office-calendar
+Terminal=false
+Categories=Office;Calendar;GTK;
+StartupNotify=true
+X-GNOME-UsesNotifications=true
+

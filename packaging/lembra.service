@@ -1,0 +1,15 @@
+[Unit]
+Description=Lembra - sincronização de aniversários
+After=graphical-session.target
+
+[Service]
+Type=simple
+# Edite para o caminho absoluto da sua instalação.
+ExecStart=%h/.local/share/lembra-app/.venv/bin/lembra daemon --interval 900
+Restart=on-failure
+RestartSec=30
+UMask=0077
+
+[Install]
+WantedBy=default.target
+
