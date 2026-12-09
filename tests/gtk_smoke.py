@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Abre e percorre widgets reais em Xvfb; não usa dados pessoais nem OAuth."""
-from pathlib import Path
 import sys
 import tempfile
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from lembra.ui import Application, GLib  # noqa: E402
 from lembra.store import Store  # noqa: E402
+from lembra.ui import GLib, Application  # noqa: E402
 
 with tempfile.TemporaryDirectory() as directory:
     app = Application(Store(Path(directory) / "smoke.db"))

@@ -1,14 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-only
-from datetime import date
 import json
-from pathlib import Path
 import tempfile
 import unittest
+from datetime import date
+from pathlib import Path
 
 from lembra.core import Birthday, upcoming
 from lembra.ical import export_calendar
-from lembra.store import Store
+from lembra.locking import profile_lock
 from lembra.reminders import deliver
+from lembra.store import Store
 
 
 class DomainTests(unittest.TestCase):
@@ -78,7 +79,8 @@ class StoreTests(unittest.TestCase):
 
     def test_notification_deduplication_and_retry(self):
         seen = []
-        callback = lambda p, d: seen.append(p.name)
+        def callback(p, d):
+            seen.append(p.name)
         deliver(self.store, callback, today=date(2026, 12, 9))
         deliver(self.store, callback, today=date(2026, 12, 9))
         self.assertEqual(seen, ["Ana"])
@@ -87,6 +89,14 @@ class StoreTests(unittest.TestCase):
         with self.assertRaises(OSError):
             deliver(self.store, fail, "hook", date(2026, 12, 9))
         self.assertEqual(deliver(self.store, callback, "hook", date(2026, 12, 9)), 1)
+
+    def test_sync_lock_prevents_concurrent_writes_and_releases(self):
+        with profile_lock(self.store.path):
+            with self.assertRaises(RuntimeError):
+                with profile_lock(self.store.path):
+                    self.fail("Segundo sincronizador não deveria adquirir o lock")
+        with profile_lock(self.store.path):
+            pass
 
 
 if __name__ == "__main__":

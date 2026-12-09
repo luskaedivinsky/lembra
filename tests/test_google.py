@@ -1,10 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Testes com transporte simulado; nunca acessam a conta Google."""
-from copy import deepcopy
-from pathlib import Path
 import tempfile
 import unittest
+from copy import deepcopy
+from pathlib import Path
 from unittest.mock import Mock
+
+from googleapiclient.errors import HttpError
+from httplib2 import Response
 
 from lembra.core import Birthday
 from lembra.google import event_body, sync
@@ -49,6 +52,31 @@ class GoogleTests(unittest.TestCase):
         self.events.list.return_value.execute.return_value = {"items": [remote]}
         self.assertEqual(sync(self.store, self.service)["updated"], 1)
         self.assertEqual(self.events.patch.call_args.kwargs["body"]["summary"], "Aniversário de Ana")
+
+    def test_retry_after_insert_timeout_recovers_owned_event(self):
+        self.events.list.return_value.execute.return_value = {"items": []}
+        self.events.insert.return_value.execute.side_effect = HttpError(
+            Response({"status": "409"}), b'{"error":{"message":"exists"}}')
+        self.events.get.return_value.execute.return_value = event_body(self.person)
+        sync(self.store, self.service)
+        self.assertEqual(self.events.patch.call_args.kwargs["body"]["status"], "confirmed")
+
+    def test_id_collision_never_overwrites_unowned_event(self):
+        self.events.list.return_value.execute.return_value = {"items": []}
+        self.events.insert.return_value.execute.side_effect = HttpError(
+            Response({"status": "409"}), b'{"error":{"message":"exists"}}')
+        self.events.get.return_value.execute.return_value = {"id": "unowned"}
+        with self.assertRaises(RuntimeError):
+            sync(self.store, self.service)
+        self.events.patch.assert_not_called()
+
+    def test_read_failure_does_not_delete_or_write_events(self):
+        self.events.list.return_value.execute.side_effect = OSError("offline")
+        with self.assertRaises(OSError):
+            sync(self.store, self.service)
+        self.events.insert.assert_not_called()
+        self.events.patch.assert_not_called()
+        self.events.delete.assert_not_called()
 
 
 if __name__ == "__main__":
