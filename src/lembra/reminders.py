@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Entrega diária deduplicada. Hook opcional é HTTPS, assinado e sem redirecionamento."""
-from datetime import date
 import hashlib
 import hmac
 import json
 import os
+from datetime import date
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 

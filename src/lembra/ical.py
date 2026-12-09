@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """iCalendar RFC 5545: CRLF, escaping e folding por octetos UTF-8."""
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 
 def escape(text):
@@ -21,7 +21,7 @@ def fold(line):
 
 def export_calendar(people, today=None):
     today = today or date.today()
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Lembra//PT-BR", "CALSCALE:GREGORIAN",
              "X-WR-CALNAME:Aniversários · Lembra"]
     for person in people:

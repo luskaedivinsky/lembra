@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """SQLite local; tombstones e revisões preservam exclusões pendentes de sincronização."""
-from contextlib import contextmanager
-from dataclasses import asdict
-from pathlib import Path
 import json
 import os
 import sqlite3
 import sys
+from contextlib import contextmanager
+from dataclasses import asdict
+from pathlib import Path
 
 from .core import Birthday
 

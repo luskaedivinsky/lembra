@@ -5,14 +5,15 @@ from datetime import date
 from pathlib import Path
 
 import gi
+
+from .core import Birthday, upcoming
+from .ical import export_calendar
+from .reminders import deliver
+from .store import Store
+
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
-
-from .core import Birthday, upcoming  # noqa: E402
-from .ical import export_calendar  # noqa: E402
-from .reminders import deliver  # noqa: E402
-from .store import Store  # noqa: E402
 
 APP_ID = "io.github.luskaedivinsky.Lembra"
 

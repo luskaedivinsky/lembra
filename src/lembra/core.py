@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Regras de domínio independentes de GTK, rede e sistema operacional."""
-from dataclasses import dataclass
-from datetime import date, timedelta
 import calendar
 import uuid
+from dataclasses import dataclass
+from datetime import date, timedelta
 
 
 @dataclass(frozen=True)

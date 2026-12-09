@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """OAuth desktop e sincronização unidirecional para uma agenda dedicada."""
-from datetime import timedelta
 import json
+from datetime import timedelta
 
+from .locking import profile_lock
 from .store import Store
 
 SCOPES = ["https://www.googleapis.com/auth/calendar.app.created"]
@@ -67,6 +68,11 @@ def event_body(person):
 
 
 def sync(store, service=None):
+    with profile_lock(store.path):
+        return _sync(store, service)
+
+
+def _sync(store, service=None):
     """Busca estado remoto atualizado antes de escrever; não importa eventos arbitrários.
 
     IDs determinísticos recuperam insert após timeout; revisões evitam writes repetidos.

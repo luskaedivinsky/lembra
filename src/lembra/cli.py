@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 import argparse
-from datetime import date
-from pathlib import Path
 import sys
 import time
+from datetime import date
+from pathlib import Path
 
 from .core import Birthday, upcoming
 from .ical import export_calendar
