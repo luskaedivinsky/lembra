@@ -1,0 +1,139 @@
+# Lembra
+
+**Um nome. Uma data. Um carinho.**
+
+Aplicativo livre de aniversários, com backend Python e interface nativa GTK4 +
+libadwaita. Você cadastra **nome e dia/mês**, sem ano de nascimento. Os dados ficam
+no dispositivo; conectar o Google é opcional.
+
+> **0.1.0 — versão inicial para avaliação.** Código-fonte disponível, sem
+> instaladores assinados. Android ainda não tem APK do Lembra. Não existe promessa
+> de compatibilidade universal apenas por usar GTK4. Veja a matriz abaixo.
+
+## O que já está implementado
+
+- Cadastro, edição, exclusão, pesquisa e lista por próximo aniversário.
+- SQLite local, backup JSON e restauração por identificador.
+- Notificações locais via GNotification enquanto a interface está aberta.
+- OAuth Google com tokens no cofre do sistema, agenda dedicada e sincronização
+  automática a cada 15 minutos com o aplicativo aberto, e após alterações.
+- Consulta do estado remoto, paginação, criação/edição/exclusão dos eventos do
+  Lembra e IDs estáveis para evitar duplicação nas tentativas repetidas.
+- Eventos anuais de dia inteiro, com lembretes Google no início do dia e 24h antes.
+  O horário efetivo depende do fuso da agenda e das configurações do cliente.
+- Exportação `.ics` para Outlook, Apple Calendar e clientes compatíveis.
+- CLI e processo em segundo plano com webhook HTTPS opcional e assinatura HMAC.
+- Política consistente para 29/02: último dia de fevereiro, inclusive 28/02 em ano comum.
+
+## Plataformas e limites reais
+
+| Plataforma | Caminho nesta versão | Validação |
+|---|---|---|
+| Arch Linux e derivados | Python do sistema + GTK4/libadwaita; prioridade | CI GTK em Linux; teste real em Arch ainda necessário |
+| Outras distribuições GNU/Linux | Dependências da distribuição | CI em Ubuntu; desktop alvo ainda precisa de teste |
+| Windows | Código-fonte no MSYS2 UCRT64 | Núcleo em CI; GUI/notificações não certificadas |
+| macOS | Código-fonte com Homebrew | Núcleo em CI; GUI/notificações não certificadas |
+| FreeBSD | Ports/pkg com GTK4, libadwaita e PyGObject | Não validado em máquina FreeBSD |
+| Android | Google Agenda / Samsung Calendar recebe os eventos sincronizados | Sem aplicativo nativo/APK nesta versão |
+
+GTK possui backend Android, mas empacotar CPython, introspecção, PyGObject,
+libadwaita, OAuth e notificações móveis é trabalho adicional. Um frontend GTK
+adaptável não equivale a uma distribuição Android pronta. O plano está em
+[docs/ANDROID.md](docs/ANDROID.md).
+
+**Python:** o projeto aceita 3.12 ou superior para acompanhar as versões empacotadas
+pelas distribuições. A versão estável mais recente consultada em 09/12/2026 é
+3.15.3. Use o Python fornecido junto de PyGObject pela sua distribuição; misturar
+interpretes pode impedir o carregamento de `gi`. A CI contempla 3.12–3.15.
+
+## Começar no Arch Linux
+
+```sh
+sudo pacman -Syu
+sudo pacman -S python python-pip python-gobject gtk4 libadwaita gnome-keyring
+git clone https://github.com/luskaedivinsky/lembra.git
+cd lembra
+python -m venv --system-site-packages .venv
+.venv/bin/python -m pip install '.[google]'
+.venv/bin/lembra-gtk
+```
+
+O cofre precisa estar desbloqueado na sessão. Outros ambientes podem oferecer um
+serviço Secret Service compatível. A interface exige GTK >= 4.10 e libadwaita >= 1.4.
+O backend/CLI não depende de GTK e usa apenas a biblioteca padrão até ativar Google.
+
+Instalação por sistema: [docs/INSTALL.md](docs/INSTALL.md).
+
+## Google, Samsung e Microsoft
+
+Siga [docs/CALENDARS.md](docs/CALENDARS.md) para criar seu cliente OAuth de desktop,
+habilitar a Calendar API e selecionar o JSON em **Conexões e dados → Conectar**.
+Não coloque credenciais no repositório. Cada desenvolvedor usa seu próprio cliente
+OAuth; esta versão não distribui uma identidade OAuth pública verificada.
+
+A permissão `calendar.app.created` permite trabalhar com agendas criadas pelo
+aplicativo. A agenda `Aniversários · Lembra` contém eventos comuns recorrentes,
+não o tipo especial de aniversários do Google Contacts.
+
+**Direção:** Lembra → Google. O estado remoto é consultado antes de sincronizar,
+mas alterações de aniversários devem ser feitas no Lembra. Campos gerenciados
+editados diretamente no Google são restaurados na sincronização seguinte.
+Outros compromissos não são importados, modificados ou excluídos.
+
+- **Samsung Calendar:** habilite a conta Google e a agenda criada pelo Lembra.
+- **Outlook/Microsoft:** importe o ICS, ou assine o link privado ICS fornecido pelo
+  Google para a agenda dedicada. A importação é uma cópia; a assinatura tem atraso
+  controlado pelo Outlook. Não há integração direta Microsoft Graph nesta versão.
+- **Apple Calendar:** importe ICS ou use a conta Google no cliente.
+
+Sem conectar o Google, o aplicativo funciona offline. Com ele fechado, notificações
+locais não são entregues. Depois da sincronização, o Google pode lembrar no celular
+sem que o Lembra permaneça aberto.
+
+## Terminal e automação
+
+```sh
+lembra add 'Maria' 15/08
+lembra list
+lembra today
+lembra edit ID 'Maria Silva' 16/08
+lembra remove ID
+lembra export aniversarios.ics
+lembra backup backup.json
+lembra restore backup.json
+lembra connect-google /caminho/client_secret.json
+lembra sync
+lembra daemon --interval 900
+```
+
+`ID` é o identificador mostrado por `list`. `LEMBRA_DATA_DIR` ou `--db` escolhem
+outro perfil. Não execute GUI e daemon sincronizando o mesmo perfil ao mesmo tempo;
+use uma única instância de sincronização por perfil. O serviço não acorda um
+computador suspenso. Veja [docs/AUTOMATION.md](docs/AUTOMATION.md).
+
+## Desenvolver e verificar
+
+```sh
+python -m pip install '.[google,dev]'
+python -m unittest discover -s tests -v
+python -m compileall -q src
+ruff check src tests
+python -m build
+```
+
+A CI testa regras de datas, persistência, ICS, deduplicação dos lembretes e o
+adaptador Google com transporte simulado. Um teste de abertura GTK roda em Xvfb.
+Esses testes **não** validam OAuth com uma conta real, entrega de notificações em
+todos os sistemas, nem um APK. O usuário precisa conceder OAuth no seu dispositivo.
+
+## Liberdade e contribuição
+
+Copyright (C) 2026 Lucas Eduardo e colaboradores.
+
+Código distribuído sob **GNU GPL versão 3, exclusivamente (GPL-3.0-only)**.
+Você pode usar, estudar, modificar e redistribuir sob os termos dessa licença.
+Sem garantia. Consulte [LICENSE](LICENSE), [MANIFESTO.md](MANIFESTO.md),
+[CONTRIBUTING.md](CONTRIBUTING.md) e [SECURITY.md](SECURITY.md).
+
+Documentação técnica e referências verificadas: [docs/SOURCES.md](docs/SOURCES.md).
+

@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lembra"
+version = "0.1.0"
+description = "Aniversários, pessoas e software livre. Python + GTK4."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+authors = [{name = "Lucas Eduardo e colaboradores"}]
+dependencies = []
+
+[project.optional-dependencies]
+google = ["google-api-python-client>=2.150,<3", "google-auth-oauthlib>=1.2,<2", "keyring>=25,<27"]
+desktop = ["PyGObject>=3.50"]
+dev = ["ruff>=0.9", "build>=1.2"]
+
+[project.scripts]
+lembra = "lembra.cli:main"
+
+[project.gui-scripts]
+lembra-gtk = "lembra.ui:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+

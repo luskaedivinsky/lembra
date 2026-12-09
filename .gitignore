@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.env
+client_secret*.json
+credentials*.json
+token*.json
+*.sqlite*
+*.db
+*.ics
+
