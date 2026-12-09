@@ -29,7 +29,7 @@ no dispositivo; conectar o Google é opcional.
 
 | Plataforma | Caminho nesta versão | Validação |
 |---|---|---|
-| Arch Linux e derivados | Python do sistema + GTK4/libadwaita; prioridade | CI GTK em Linux; teste real em Arch ainda necessário |
+| Arch Linux e derivados | Python do sistema + GTK4/libadwaita; prioridade | CI em container Arch; sessão gráfica física ainda requer teste |
 | Outras distribuições GNU/Linux | Dependências da distribuição | CI em Ubuntu; desktop alvo ainda precisa de teste |
 | Windows | Código-fonte no MSYS2 UCRT64 | Núcleo em CI; GUI/notificações não certificadas |
 | macOS | Código-fonte com Homebrew | Núcleo em CI; GUI/notificações não certificadas |
@@ -123,6 +123,7 @@ python -m build
 
 A CI testa regras de datas, persistência, ICS, deduplicação dos lembretes e o
 adaptador Google com transporte simulado. Um teste de abertura GTK roda em Xvfb.
+O teste inclui container Arch Linux com os pacotes atuais da distribuição.
 Esses testes **não** validam OAuth com uma conta real, entrega de notificações em
 todos os sistemas, nem um APK. O usuário precisa conceder OAuth no seu dispositivo.
 
