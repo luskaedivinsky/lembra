@@ -1,0 +1,50 @@
+name: Publish Android preview
+on:
+  workflow_run:
+    workflows: ['Android']
+    types: [completed]
+    branches: [main]
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: android-preview-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish tested Android preview once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=android-v0.2.0-alpha1
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Preview already published; keeping its original APK and signature."
+            exit 0
+          fi
+          gh run download "$RUN_ID" -n lembra-android-0.2.0-alpha1 -D package
+          cd package
+          sha256sum -c SHA256SUMS
+          cat > release-notes.md <<'NOTES'
+          Primeira versão Android de avaliação do Lembra: interface nativa em português, cadastro de aniversários, lembretes locais, conexão com agendas do aparelho, backup JSON e exportação ICS.
+
+          **Instalação:** baixe o arquivo APK abaixo e abra no Android 8 ou superior, 64 bits (ARM64 ou x86_64). É um APK debug de avaliação, não uma versão de loja. Consulte ANDROID.md para instalação, limites e backup.
+
+          **Validação:** núcleo Python, compilação/lint e testes de integração em emulador Android 15 aprovados antes da publicação. Testes em aparelhos físicos e contas reais ainda são necessários.
+
+          **Assinatura:** preserve seu backup antes de migrar para futuras versões; outra chave de assinatura pode exigir desinstalação. Código GPLv3; sem anúncios ou telemetria.
+          NOTES
+          printf '\nBuild validado: https://github.com/%s/actions/runs/%s\n' "$GH_REPO" "$RUN_ID" >> release-notes.md
+          gh release create "$tag" --target "$SOURCE_SHA" --prerelease \
+            --title "Lembra Android 0.2.0-alpha1" --notes-file release-notes.md \
+            lembra-0.2.0-alpha1.apk SHA256SUMS ANDROID.md LICENSE android-preview.png
