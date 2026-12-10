@@ -9,6 +9,7 @@ mudanças visuais devem explicar os estados vazio, erro e edição. Use nomes
 sintéticos nos exemplos. Contribuições são distribuídas sob GPL-3.0-only.
 
 Prioridades: validação no Arch, acessibilidade, pacotes reproduzíveis, testes reais
-de OAuth/notificações por plataforma e prova GTK/Python no Android. Discordâncias
+de OAuth/notificações por plataforma (no Windows 11 26H2, pelo job manual
+descrito em docs/WINDOWS.md) e prova GTK/Python no Android. Discordâncias
 técnicas são bem-vindas; ataques pessoais não.
 

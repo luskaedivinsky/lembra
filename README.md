@@ -17,6 +17,8 @@ no dispositivo; conectar o Google é opcional.
 - Cadastro, edição, exclusão, pesquisa e lista por próximo aniversário.
 - SQLite local, backup JSON e restauração por identificador.
 - Notificações locais via GNotification enquanto a interface está aberta.
+- Windows: toast nativo, também com a janela fechada (`lembra autostart enable`),
+  e tokens no Gerenciador de Credenciais. Veja [docs/WINDOWS.md](docs/WINDOWS.md).
 - OAuth Google com tokens no cofre do sistema, agenda dedicada e sincronização
   automática a cada 15 minutos com o aplicativo aberto, e após alterações.
 - Consulta do estado remoto, paginação, criação/edição/exclusão dos eventos do
@@ -33,7 +35,7 @@ no dispositivo; conectar o Google é opcional.
 |---|---|---|
 | Arch Linux e derivados | Python do sistema + GTK4/libadwaita; prioridade | CI em container Arch; sessão gráfica física ainda requer teste |
 | Outras distribuições GNU/Linux | Dependências da distribuição | CI em Ubuntu; desktop alvo ainda precisa de teste |
-| Windows | Código-fonte no MSYS2 UCRT64 | Núcleo em CI; GUI/notificações não certificadas |
+| Windows 11 (alvo 26H2, x64 e arm64) | Python de python.org para terminal e toast em segundo plano; MSYS2 UCRT64 para a interface | CI em Windows Server 2025 e Windows 11 arm64, incluindo janela GTK; toast visível validado só em máquina 26H2 própria |
 | macOS | Código-fonte com Homebrew | Núcleo em CI; GUI/notificações não certificadas |
 | FreeBSD | Ports/pkg com GTK4, libadwaita e PyGObject | Não validado em máquina FreeBSD |
 | Android 8+ (64 bits) | Kotlin/Compose + Python embarcado; Calendar Provider e WorkManager | CI em emulador Android 15; aparelhos físicos ainda precisam de teste |
@@ -107,6 +109,9 @@ lembra restore backup.json
 lembra connect-google /caminho/client_secret.json
 lembra sync
 lembra daemon --interval 900
+lembra daemon --notify          # Windows: toast sem a janela aberta
+lembra autostart enable         # Windows: iniciar ao entrar na conta
+lembra notify-test              # Windows: testar o toast
 ```
 
 `ID` é o identificador mostrado por `list`. `LEMBRA_DATA_DIR` ou `--db` escolhem

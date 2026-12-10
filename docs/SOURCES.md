@@ -15,3 +15,12 @@ Consultadas em 09/12/2026; as versões dos repositórios de cada sistema variam.
 - iCalendar: https://www.rfc-editor.org/rfc/rfc5545
 - GNU GPLv3: https://www.gnu.org/licenses/gpl-3.0.html
 
+Windows (consultadas em 10/12/2026):
+
+- Windows 11 26H2: https://support.microsoft.com/help/5130367
+- Toast em apps desktop: https://learn.microsoft.com/windows/apps/design/shell/tiles-and-notifications/send-local-toast-other-apps
+- AppUserModelID: https://learn.microsoft.com/windows/win32/shell/appids
+- Limite de credenciais (CRED_MAX_CREDENTIAL_BLOB_SIZE): https://learn.microsoft.com/windows/win32/api/wincred/ns-wincred-credentialw
+- Chave Run: https://learn.microsoft.com/windows/win32/setupapi/run-and-runonce-registry-keys
+- Runners hospedados do GitHub: https://docs.github.com/actions/reference/runners/github-hosted-runners
+- MSYS2 no GitHub Actions: https://github.com/msys2/setup-msys2

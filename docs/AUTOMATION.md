@@ -21,11 +21,13 @@ O serviço exige cofre desbloqueado e sessão de usuário; não prometa acesso a
 em uma sessão sem login. Computador desligado/suspenso não executa tarefas. O
 Google continua responsável pelos eventos que já foram sincronizados.
 
-Windows: execute o comando via Agendador de Tarefas ao entrar na conta; use o
-Python correto do MSYS2, diretório de trabalho e ambiente. macOS: use LaunchAgent
-da sua conta. FreeBSD: use supervisor de sessão ou cron chamando `lembra sync`.
-Esses três mecanismos precisam de configuração e testes locais; não há instalador
-de serviços para eles nesta versão.
+Windows: `lembra autostart enable` inicia `daemon --notify` ao entrar na conta, sem
+administrador e sem janela, com toast nativo para os aniversariantes do dia. Detalhes
+em [WINDOWS.md](WINDOWS.md). Para só sincronizar em horários fixos, o Agendador de
+Tarefas pode chamar `pythonw.exe -m lembra daemon --once`.
+macOS: use LaunchAgent da sua conta. FreeBSD: use supervisor de sessão ou cron
+chamando `lembra sync`. Esses dois mecanismos precisam de configuração e testes
+locais; não há instalador de serviços para eles nesta versão.
 
 ## Webhook de aniversariantes do dia
 

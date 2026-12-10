@@ -30,7 +30,12 @@ edite `Exec=` no arquivo desktop com o caminho absoluto da instalação.
 
 ## Windows
 
-Instale MSYS2 e abra **UCRT64**, sem misturar o Python da Microsoft Store.
+Guia completo, com toast nativo, início automático e CI: [WINDOWS.md](WINDOWS.md).
+
+Resumo: o terminal e os lembretes em segundo plano funcionam com o Python de
+python.org (`py -m pip install ".[google]"`, depois `lembra autostart enable`). A
+interface gráfica precisa do MSYS2 **UCRT64**, sem misturar com o Python da
+Microsoft Store:
 
 ```sh
 pacman -Syu
@@ -44,8 +49,8 @@ python -m venv --system-site-packages .venv
 
 Dependendo da versão MSYS2, a pasta da venv pode ser `Scripts` em vez de `bin`.
 Se DLLs não forem localizadas, execute pelo terminal UCRT64 e configure
-`PYGI_DLL_PATH=C:\msys64\ucrt64\bin`. A entrega de GNotification no Windows não foi
-validada; use os lembretes do Google para a entrega independente do desktop.
+`PYGI_DLL_PATH=C:\msys64\ucrt64\bin`. No Windows a janela usa o toast nativo,
+não o GNotification.
 
 ## macOS
 
