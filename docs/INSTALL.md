@@ -1,7 +1,11 @@
 # Instalação por plataforma
 
-Distribuição inicial por código-fonte. Não há executáveis assinados ou pacotes em
-lojas. Instale dependências apenas pelos gerenciadores oficiais de cada sistema.
+Quer só instalar e usar? Siga os guias passo a passo:
+[Windows](INSTALAR-WINDOWS.md) · [Android](INSTALAR-ANDROID.md) · Linux (Flatpak, logo abaixo).
+
+Os pacotes prontos estão em [Releases](https://github.com/luskaedivinsky/lembra/releases).
+Ainda não há assinatura de código nem publicação em lojas. Para rodar pelo código-fonte,
+instale as dependências apenas pelos gerenciadores oficiais de cada sistema.
 
 ## GNU/Linux
 
@@ -64,7 +68,8 @@ edite `Exec=` no arquivo desktop com o caminho absoluto da instalação.
 
 ## Windows
 
-Guia completo, com toast nativo, início automático e CI: [WINDOWS.md](WINDOWS.md).
+Passo a passo para usuários: [INSTALAR-WINDOWS.md](INSTALAR-WINDOWS.md). Guia técnico,
+com toast nativo, início automático e CI: [WINDOWS.md](WINDOWS.md).
 
 **Instalador (recomendado):** baixe `Lembra-<versão>-windows-x64-setup.exe` em
 [Releases](https://github.com/luskaedivinsky/lembra/releases) e abra. Instala só para
@@ -92,6 +97,11 @@ Dependendo da versão MSYS2, a pasta da venv pode ser `Scripts` em vez de `bin`.
 Se DLLs não forem localizadas, execute pelo terminal UCRT64 e configure
 `PYGI_DLL_PATH=C:\msys64\ucrt64\bin`. No Windows a janela usa o toast nativo,
 não o GNotification.
+
+## Android
+
+Passo a passo para instalar o APK: [INSTALAR-ANDROID.md](INSTALAR-ANDROID.md). Compilar,
+testes e limites: [ANDROID.md](ANDROID.md).
 
 ## macOS
 

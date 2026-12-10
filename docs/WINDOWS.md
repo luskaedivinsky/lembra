@@ -15,6 +15,9 @@ Há três jeitos de usar:
 
 ## Instalar (recomendado)
 
+Passo a passo com links diretos e solução de problemas:
+[INSTALAR-WINDOWS.md](INSTALAR-WINDOWS.md). Resumo:
+
 1. Baixe `Lembra-<versão>-windows-x64-setup.exe` na página de
    [Releases](https://github.com/luskaedivinsky/lembra/releases). Builds de teste
    ficam em **Actions → Executáveis → artefato `lembra-windows`** (exige login no GitHub).

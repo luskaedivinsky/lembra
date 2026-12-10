@@ -2,27 +2,88 @@
 
 **Um nome. Uma data. Um carinho.**
 
-Aplicativo livre de aniversários, com backend Python, GTK4 + libadwaita no desktop
-e interface nativa Android em Kotlin/Compose. Você cadastra **nome e dia/mês**,
-sem ano de nascimento. Os dados ficam
-no dispositivo; conectar o Google é opcional.
+App livre de aniversários para **Windows, Linux e Android**. Você cadastra só o
+nome e o dia/mês, recebe o aviso no dia, ganha ideias de presente e, se quiser,
+leva tudo para o Google Agenda. Os dados ficam no seu aparelho.
 
-> **Prévias para avaliação:** desktop 0.1.3 e Android 0.3.1-alpha1.
-> [Android: instalação, build e limites](docs/ANDROID.md). O APK de teste é
-> produzido pela CI após aprovação dos testes, sem publicação em lojas.
-> Não existe promessa de compatibilidade universal apenas por usar GTK4.
+<p align="center">
+  <img src="docs/img/desktop-lista.png" alt="Lembra no computador: lista de próximos aniversários" width="300">
+  <img src="docs/img/desktop-presentes.png" alt="Lembra no computador: ideias de presente" width="270">
+  <img src="docs/img/android-lista.png" alt="Lembra no Android: lista de aniversários" width="200">
+</p>
 
-## O que já está implementado
+## Baixar e instalar
+
+> ⚠️ **Projeto pessoal e experimental, em prévia.** Pode ter erros e mudar sem aviso.
+> Faça backup dos aniversários antes de atualizar.
+
+| Sistema | Baixar | Guia passo a passo |
+|---|---|---|
+| **Windows 11** | [Lembra-0.1.3-windows-x64-setup.exe](https://github.com/luskaedivinsky/lembra/releases/download/v0.1.3/Lembra-0.1.3-windows-x64-setup.exe) (40 MB) | [Instalar no Windows](docs/INSTALAR-WINDOWS.md) |
+| **Android 8+** | [lembra-0.3.1-alpha1.apk](https://github.com/luskaedivinsky/lembra/releases/download/android-v0.3.1-alpha1/lembra-0.3.1-alpha1.apk) (49 MB) | [Instalar no Android](docs/INSTALAR-ANDROID.md) |
+| **Linux (PC)** | [Lembra-0.1.3-linux-x86_64.flatpak](https://github.com/luskaedivinsky/lembra/releases/download/v0.1.3/Lembra-0.1.3-linux-x86_64.flatpak) (13 MB) | [Instalar no Linux](docs/INSTALL.md#flatpak-recomendado) |
+| **Linux (ARM)** | [Lembra-0.1.3-linux-aarch64.flatpak](https://github.com/luskaedivinsky/lembra/releases/download/v0.1.3/Lembra-0.1.3-linux-aarch64.flatpak) (13 MB) | [Instalar no Linux](docs/INSTALL.md#flatpak-recomendado) |
+
+Versões atuais: **desktop 0.1.3** ([notas](https://github.com/luskaedivinsky/lembra/releases/tag/v0.1.3))
+e **Android 0.3.1-alpha1** ([notas](https://github.com/luskaedivinsky/lembra/releases/tag/android-v0.3.1-alpha1)).
+Todas as versões ficam em [Releases](https://github.com/luskaedivinsky/lembra/releases),
+com o arquivo `SHA256SUMS` para conferir os downloads.
+
+### Windows em 3 passos
+
+1. Baixe o instalador acima. Se o Edge disser que o arquivo não é baixado com
+   frequência, escolha **⋯ → Manter → Mostrar mais → Manter mesmo assim**.
+2. Abra o arquivo. Se aparecer "O Windows protegeu o computador", clique em
+   **Mais informações → Executar assim mesmo**. Não precisa de administrador.
+3. Siga o instalador e abra o **Lembra** pelo Menu Iniciar.
+
+Os avisos aparecem porque o executável ainda não tem assinatura digital paga.
+Detalhes, atualização e desinstalação: [guia do Windows](docs/INSTALAR-WINDOWS.md).
+
+### Android em 3 passos
+
+1. No celular, toque no link do APK acima. Se o Chrome avisar sobre o tipo de
+   arquivo, toque em **Baixar mesmo assim**.
+2. Abra o arquivo baixado. Quando o Android pedir, vá em **Configurações** e ative
+   **Permitir desta fonte**, depois volte e toque em **Instalar**.
+3. Se o Play Protect avisar, toque em **Mais detalhes → Instalar mesmo assim**.
+
+Ao atualizar, salve antes um backup em **Opções → Salvar backup**: nesta fase de
+testes pode ser preciso desinstalar a versão anterior.
+Detalhes: [guia do Android](docs/INSTALAR-ANDROID.md).
+
+### Linux
+
+Instale o Flatpak baixado com
+`flatpak install --user Lembra-0.1.3-linux-x86_64.flatpak` (ou `aarch64`). O runtime
+GNOME vem do Flathub. Detalhes e código-fonte: [docs/INSTALL.md](docs/INSTALL.md).
+
+## O que o Lembra faz
+
+- **Lista dos próximos aniversários**, com busca, edição e aviso no dia.
+- **Ideias de presente:** escolha o tratamento (ela, ele ou não informar, sugerido
+  pelo nome), a relação (família, amizade, namoro ou casamento, trabalho) e quanto
+  gastar, em quatro faixas até R$ 500. O app sorteia presentes, uma ideia para tornar
+  o dia especial e uma mensagem pronta para copiar ou compartilhar. Tudo offline.
+- **Google Agenda (opcional):** no computador, entre com a conta Google pelo
+  navegador, sem arquivo JSON. A agenda *Aniversários · Lembra* aparece no celular,
+  inclusive no Samsung Calendar. No Android, escolha uma agenda do próprio aparelho.
+- **Backup** em arquivo para levar os aniversários de um aparelho a outro, e
+  exportação `.ics` para Outlook e Apple Calendar.
+- **Sem ano de nascimento** e sem anúncios. Código livre sob GPL-3.0.
+
+## Detalhes técnicos do que está implementado
 
 - Cadastro, edição, exclusão, pesquisa e lista por próximo aniversário.
 - SQLite local, backup JSON e restauração por identificador.
 - Notificações locais via GNotification enquanto a interface está aberta.
 - Windows: toast nativo, também com a janela fechada (`lembra autostart enable`),
   e tokens no Gerenciador de Credenciais. Veja [docs/WINDOWS.md](docs/WINDOWS.md).
-- Login pelo navegador com Google e Microsoft (Outlook), sem arquivo JSON; o Samsung
-  Calendar exibe a agenda pela conta Google ou Microsoft do celular. Ver [docs/CALENDARS.md](docs/CALENDARS.md).
-- Dicas de presente: ideias sorteadas por relação e orçamento, sugestão para o dia e
-  mensagem pronta, com tratamento sugerido pelo nome (editável). Tudo offline.
+- Login pelo navegador, sem arquivo JSON: Google ativo nos executáveis; Microsoft
+  (Outlook) pronto no código, aguardando o registro do app. O Samsung Calendar exibe
+  a agenda pela conta Google ou Microsoft do celular. Ver [docs/CALENDARS.md](docs/CALENDARS.md).
+- Dicas de presente: ideias sorteadas por tratamento, relação e quatro faixas de preço
+  (até R$ 500), sugestão para o dia e mensagem pronta. Tudo offline.
 - OAuth Google com tokens no cofre do sistema, agenda dedicada e sincronização
   automática a cada 15 minutos com o aplicativo aberto, e após alterações.
 - Consulta do estado remoto, paginação, criação/edição/exclusão dos eventos do
@@ -40,7 +101,7 @@ no dispositivo; conectar o Google é opcional.
 | Arch Linux e derivados | Python do sistema + GTK4/libadwaita; prioridade | CI em container Arch; sessão gráfica física ainda requer teste |
 | Outras distribuições GNU/Linux | Dependências da distribuição | CI em Ubuntu; desktop alvo ainda precisa de teste |
 | Windows 11 (alvo 26H2, x64 e arm64) | Python de python.org para terminal e toast em segundo plano; MSYS2 UCRT64 para a interface | CI em Windows Server 2025 e Windows 11 arm64, incluindo janela GTK; toast visível validado só em máquina 26H2 própria |
-| macOS | Código-fonte com Homebrew | Núcleo em CI; GUI/notificações não certificadas |
+| macOS | Código-fonte com Homebrew | Fora do escopo por enquanto; sem teste na CI |
 | FreeBSD | Ports/pkg com GTK4, libadwaita e PyGObject | Não validado em máquina FreeBSD |
 | Android 8+ (64 bits) | Kotlin/Compose + Python embarcado; Calendar Provider e WorkManager | CI em emulador Android 15; aparelhos físicos ainda precisam de teste |
 
@@ -54,19 +115,6 @@ Veja [docs/ANDROID.md](docs/ANDROID.md).
 pelas distribuições. A versão estável mais recente consultada em 09/12/2026 é
 3.15.3. Use o Python fornecido junto de PyGObject pela sua distribuição; misturar
 interpretes pode impedir o carregamento de `gi`. A CI contempla 3.12–3.15.
-
-## Instalar
-
-| Sistema | Pacote | Como abrir |
-|---|---|---|
-| Windows 11 | `Lembra-<versão>-windows-x64-setup.exe` (instalador por usuário) ou `-portable.zip` | Menu Iniciar → Lembra |
-| Linux | `Lembra-<versão>-linux-x86_64.flatpak` ou `-aarch64.flatpak` | Menu de aplicativos → Lembra |
-
-Os pacotes saem do workflow **Executáveis**: cada execução deixa os arquivos como
-artefatos, e as tags `v*` geram um rascunho em
-[Releases](https://github.com/luskaedivinsky/lembra/releases). Os executáveis ainda
-não têm assinatura de código. Detalhes em [docs/WINDOWS.md](docs/WINDOWS.md) e
-[docs/INSTALL.md](docs/INSTALL.md).
 
 ## Rodar pelo código-fonte no Arch Linux
 
@@ -88,29 +136,30 @@ Instalação por sistema: [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Google, Samsung e Microsoft
 
-**No desktop**, siga [docs/CALENDARS.md](docs/CALENDARS.md) para criar seu cliente OAuth,
-habilitar a Calendar API e selecionar o JSON em **Conexões e dados → Conectar**.
-Não coloque credenciais no repositório. Cada desenvolvedor usa seu próprio cliente
-OAuth; esta versão não distribui uma identidade OAuth pública verificada.
+**No computador**, clique na engrenagem → **Agendas na nuvem** → **Entrar** no Google.
+O navegador abre para você autorizar; ao voltar, o Lembra cria a agenda
+`Aniversários · Lembra` e envia os aniversários. Não é preciso arquivo JSON. Quem
+preferir o próprio cliente OAuth ainda pode usar o JSON em **Avançado**. Passo a passo
+e limites da prévia em [docs/CALENDARS.md](docs/CALENDARS.md).
 
-A permissão `calendar.app.created` permite trabalhar com agendas criadas pelo
-aplicativo. A agenda `Aniversários · Lembra` contém eventos comuns recorrentes,
-não o tipo especial de aniversários do Google Contacts.
+A permissão `calendar.app.created` só dá acesso às agendas criadas pelo app. A agenda
+contém eventos anuais comuns, não o tipo especial de aniversários do Google Contacts.
 
 **Direção:** Lembra → Google. O estado remoto é consultado antes de sincronizar,
 mas alterações de aniversários devem ser feitas no Lembra. Campos gerenciados
 editados diretamente no Google são restaurados na sincronização seguinte.
 Outros compromissos não são importados, modificados ou excluídos.
 
-- **Samsung Calendar:** habilite a conta Google e a agenda criada pelo Lembra.
-- **Outlook/Microsoft:** importe o ICS, ou assine o link privado ICS fornecido pelo
-  Google para a agenda dedicada. A importação é uma cópia; a assinatura tem atraso
-  controlado pelo Outlook. Não há integração direta Microsoft Graph nesta versão.
-- **Apple Calendar:** importe ICS ou use a conta Google no cliente.
+- **Samsung Calendar:** ative a conta Google e a agenda criada pelo Lembra.
+- **Outlook/Microsoft:** o login com Microsoft (Microsoft Graph) está pronto no código,
+  mas o botão fica desativado até o app ser registrado na Microsoft. Enquanto isso,
+  importe o `.ics` ou assine no Outlook o link ICS privado da agenda do Google.
+- **Apple Calendar:** importe o `.ics` ou use a conta Google no aparelho.
+- **Android:** o app usa as agendas do próprio celular (**Opções → Escolher agenda**).
 
-Sem conectar o Google, o aplicativo funciona offline. No desktop, com a interface
-fechada, notificações locais não são entregues. Depois da sincronização, o Google pode lembrar no celular
-sem que o Lembra permaneça aberto.
+Sem conectar nada, o app funciona offline. No computador, o aviso com o app fechado
+existe no Windows (instalador) e, no Linux, enquanto a janela está aberta. Depois de
+sincronizar, o Google Agenda também lembra no celular sem o Lembra aberto.
 
 ## Terminal e automação
 
@@ -120,7 +169,7 @@ lembra list
 lembra today
 lembra edit ID 'Maria Silva' 16/08
 lembra remove ID
-lembra presente ID --relacao amigo --orcamento ate150
+lembra presente ID --relacao amigo --orcamento ate500
 lembra export aniversarios.ics
 lembra backup backup.json
 lembra restore backup.json

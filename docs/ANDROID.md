@@ -10,6 +10,8 @@ pacote `src/lembra` fornece regras, SQLite, ICS e backup para ambas as interface
 Android 8.0 (API 26) ou superior, **64 bits**: ARM64 e x86_64. Sem suporte a aparelhos
 de 32 bits. Interface em português e tema claro/escuro conforme o sistema.
 
+Passo a passo para instalar e atualizar: [INSTALAR-ANDROID.md](INSTALAR-ANDROID.md).
+
 Baixe a versão publicada em [Releases do Android](https://github.com/luskaedivinsky/lembra/releases/tag/android-v0.3.1-alpha1).
 O arquivo `lembra-0.3.1-alpha1.apk` é o instalador; o código-fonte ZIP não é instalável.
 

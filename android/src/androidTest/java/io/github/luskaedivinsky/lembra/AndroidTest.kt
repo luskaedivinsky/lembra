@@ -149,6 +149,9 @@ class AndroidTest {
                 compose.onAllNodes(androidx.compose.ui.test.hasText("Pessoa interface")).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("Pessoa interface").performScrollTo().assertIsDisplayed()
+        // Não deixa a pessoa de teste nas capturas de tela dos testes seguintes.
+        Backend.people(context).filter { it.name == "Pessoa interface" }
+            .forEach { Backend.call(context, "delete", it.id) }
     }
 
     @Test fun eGiftIdeasThroughNativeUI() {
