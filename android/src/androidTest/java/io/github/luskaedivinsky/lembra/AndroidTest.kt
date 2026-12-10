@@ -109,12 +109,18 @@ class AndroidTest {
     @Test fun cNotificationDeduplication() {
         val today = LocalDate.now()
         val id = Backend.call(context, "save", "", "Aviso teste", today.dayOfMonth, today.monthValue).toString()
-        Backend.call(context, "unclaim", id, today.toString())
-        ReminderWorker.deliver(context, today)
-        assertTrue(context.getSystemService(NotificationManager::class.java).activeNotifications.any { it.tag == id })
-        assertEquals(0, ReminderWorker.deliver(context, today))
-        Backend.call(context, "delete", id)
-        context.getSystemService(NotificationManager::class.java).cancelAll()
+        val manager = context.getSystemService(NotificationManager::class.java)
+        try {
+            Backend.call(context, "unclaim", id, today.toString())
+            ReminderWorker.deliver(context, today)
+            // notify() posts asynchronously through the system service.
+            compose.waitUntil(10_000) { manager.activeNotifications.any { it.tag == id } }
+            assertEquals(0, ReminderWorker.deliver(context, today))
+        } finally {
+            // A failed assertion must not leave a birthday in the next UI test.
+            Backend.call(context, "delete", id)
+            manager.cancelAll()
+        }
     }
 
     @Test fun dCreateBirthdayThroughNativeUI() {
