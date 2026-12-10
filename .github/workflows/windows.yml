@@ -1,0 +1,172 @@
+name: Windows
+# Alvo: Windows 11 26H2. O 26H2 é um pacote de habilitação sobre a mesma base de
+# manutenção do 24H2/25H2. O GitHub não oferece runner hospedado com Windows 11 x64:
+# - windows-2025: Windows Server 2025 x64, mesma plataforma do 24H2 (build 26100);
+# - windows-11-arm: Windows 11 Enterprise arm64, versão cliente mais próxima disponível;
+# - win11-26h2: máquina física/VM própria com 26H2, acionada manualmente (ver docs/WINDOWS.md).
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '17 9 * * 1'  # semanal: detecta mudanças nas imagens dos runners
+  workflow_dispatch:
+    inputs:
+      physical_26h2:
+        description: 'Executar também no runner próprio com Windows 11 26H2 (rótulo win11-26h2)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Núcleo · ${{ matrix.os }} · Python ${{ matrix.python }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-2025, python: '3.12'}
+          - {os: windows-2025, python: '3.13'}
+          - {os: windows-2025, python: '3.14'}
+          - {os: windows-2025, python: '3.15'}
+          - {os: windows-11-arm, python: '3.13'}
+          - {os: windows-11-arm, python: '3.15'}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      LEMBRA_TEST_REGISTRY: '1'
+      LEMBRA_TEST_VAULT: '1'
+      LEMBRA_TOAST_DRYRUN: '1'
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Identificar o Windows
+        run: |
+          $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+          $line = "$($cv.EditionID) $($cv.DisplayVersion) · build $($cv.CurrentBuild).$($cv.UBR) · $env:PROCESSOR_ARCHITECTURE"
+          "Windows: $line" | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          if ([int]$cv.CurrentBuild -lt 26100) { throw "Base anterior à do 24H2/26H2 (26100)." }
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install '.[google,dev]'
+      - name: Testes (inclui registro HKCU, Gerenciador de Credenciais e WinRT)
+        run: python -m unittest discover -s tests -v
+      - run: python -m compileall -q src
+      - run: ruff check src tests
+      - name: Fluxo de uso pelo terminal
+        run: |
+          [Console]::OutputEncoding = [Text.UTF8Encoding]::new()
+          $env:LEMBRA_DATA_DIR = Join-Path $env:RUNNER_TEMP 'perfil lembra'
+          $hoje = Get-Date -Format 'dd/MM'
+          $id = lembra add 'Conceição Ñandú' $hoje
+          if ($LASTEXITCODE) { throw 'add falhou' }
+          lembra list > lista.txt
+          $lista = Get-Content lista.txt -Encoding utf8 -Raw
+          if ($lista -notmatch 'Conceição Ñandú') { throw "Saída sem UTF-8: $lista" }
+          lembra today
+          lembra edit $id 'Conceição Editada' $hoje
+          lembra export (Join-Path $env:RUNNER_TEMP 'aniversarios.ics')
+          lembra backup (Join-Path $env:RUNNER_TEMP 'backup.json')
+          lembra restore (Join-Path $env:RUNNER_TEMP 'backup.json')
+          lembra daemon --notify --once
+          if ($LASTEXITCODE) { throw 'daemon falhou' }
+          lembra autostart enable
+          $cmd = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').Lembra
+          if ($cmd -notmatch 'pythonw\.exe"? -m lembra --db') { throw "Run inesperado: $cmd" }
+          lembra autostart disable
+          lembra remove $id
+          if ($LASTEXITCODE) { throw 'remove falhou' }
+      - run: python -m build
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'windows-2025' && matrix.python == '3.15'
+        with:
+          name: lembra-python-dist
+          path: dist/
+          retention-days: 14
+
+  gtk:
+    name: Interface GTK4 · MSYS2 UCRT64
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      LEMBRA_TOAST_DRYRUN: '1'
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-python-pip
+            mingw-w64-ucrt-x86_64-python-gobject
+            mingw-w64-ucrt-x86_64-gtk4
+            mingw-w64-ucrt-x86_64-libadwaita
+      - name: Versões
+        run: |
+          python --version
+          python -c "import gi; gi.require_version('Gtk','4.0'); gi.require_version('Adw','1'); from gi.repository import Gtk, Adw; print('GTK', Gtk.get_major_version(), Gtk.get_minor_version(), Gtk.get_micro_version(), '· Adw', Adw.get_major_version(), Adw.get_minor_version())"
+      - name: Instalar em venv com pacotes do sistema
+        run: |
+          python -m venv --system-site-packages .venv
+          PY=$(ls .venv/bin/python.exe .venv/Scripts/python.exe 2>/dev/null | head -n1)
+          echo "PY=$PY" >> "$GITHUB_ENV"
+          "$PY" -m pip install '.[google]'
+      - name: Testes do núcleo no Python do MSYS2
+        run: '"$PY" -m unittest discover -s tests -v'
+      - name: Abrir a janela real (cadastro, edição e configurações)
+        run: timeout 300 "$PY" tests/gtk_smoke.py
+
+  physical-26h2:
+    name: Windows 11 26H2 físico (manual)
+    if: github.event_name == 'workflow_dispatch' && inputs.physical_26h2
+    runs-on: [self-hosted, windows, win11-26h2]
+    timeout-minutes: 30
+    env:
+      LEMBRA_TEST_REGISTRY: '1'
+      LEMBRA_TEST_VAULT: '1'
+      LEMBRA_TEST_TOAST_SHOW: '1'
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Confirmar Windows 11 26H2
+        run: |
+          $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+          "Windows: $($cv.EditionID) $($cv.DisplayVersion) · build $($cv.CurrentBuild).$($cv.UBR)" | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          if ($cv.DisplayVersion -ne '26H2') { throw "Esperado 26H2, encontrado $($cv.DisplayVersion)." }
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.15'
+      - run: python -m pip install '.[google,dev]'
+      - name: Testes com toast real na área de trabalho
+        run: python -m unittest discover -s tests -v
+      - name: Notificação visível pelo comando do usuário
+        run: python -m lembra notify-test
+
+  release:
+    name: Publicar pacotes (tags v*)
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [core, gtk]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: lembra-python-dist
+          path: dist
+      - name: Criar rascunho de release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft --title "Lembra $GITHUB_REF_NAME" --notes "Pacotes Python validados no Windows. Revise antes de publicar."

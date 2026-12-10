@@ -1,0 +1,4 @@
+self-hosted-runner:
+  # Máquina própria com Windows 11 26H2 (docs/WINDOWS.md)
+  labels:
+    - win11-26h2
