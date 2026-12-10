@@ -125,10 +125,19 @@ class AndroidTest {
     }
 
     @Test fun dCreateBirthdayThroughNativeUI() {
-        compose.waitUntil(30_000) {
-            compose.onAllNodes(androidx.compose.ui.test.hasText("Tem alguém para lembrar?")).fetchSemanticsNodes().isNotEmpty()
+        // Lista limpa e tela recriada: o teste não depende do que os anteriores deixaram.
+        Backend.people(context).forEach { Backend.call(context, "delete", it.id) }
+        compose.activityRule.scenario.recreate()
+        fun editorOpen() = compose.onAllNodes(androidx.compose.ui.test.hasText("Novo aniversário"))
+            .fetchSemanticsNodes().isNotEmpty()
+        // Enquanto a lista carrega o botão ignora toques, então tenta de novo até o editor abrir.
+        val deadline = System.currentTimeMillis() + 30_000
+        while (!editorOpen()) {
+            check(System.currentTimeMillis() < deadline) { "editor de novo aniversário não abriu em 30 s" }
+            compose.onNodeWithText("+  Aniversário").performClick()
+            compose.waitForIdle()
+            if (!editorOpen()) Thread.sleep(500)
         }
-        compose.onNodeWithText("+  Aniversário").performClick()
         compose.onNodeWithText("Nome").performTextInput("Pessoa interface")
         compose.onNodeWithText("Dia", substring = false).performTextInput("15")
         compose.onNodeWithText("Mês").performTextInput("8")
