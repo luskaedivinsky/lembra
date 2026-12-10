@@ -176,23 +176,65 @@ jobs:
           retention-days: 14
 
   release:
-    name: Rascunho de release (tags v*)
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Publica uma pré-release quando a main traz uma versão nova com notas em
+    # docs/releases/<versão>.md. Sem esse arquivo, ou se a release já existe, não faz nada.
+    # Tags v* continuam gerando só um rascunho para revisão.
+    name: Publicar pré-release
+    if: >-
+      github.event_name == 'push' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     needs: [windows, flatpak, python]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    concurrency:
+      group: desktop-release
+      cancel-in-progress: false
     steps:
+      - uses: actions/checkout@v5
+      - name: Decidir se publica
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          notes="docs/releases/$version.md"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "notes=$notes" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            echo "mode=draft" >> "$GITHUB_OUTPUT"
+          elif [ ! -f "$notes" ]; then
+            echo "Sem $notes: nada a publicar." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "mode=skip" >> "$GITHUB_OUTPUT"
+          elif gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release v$version já existe; mantida como está." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "mode=skip" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=publish" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/download-artifact@v4
+        if: steps.plan.outputs.mode != 'skip'
         with:
           pattern: lembra-*
           path: dist
           merge-multiple: true
-      - name: Criar rascunho com instalador, portátil, Flatpak e wheel
+      - name: Publicar
+        if: steps.plan.outputs.mode != 'skip'
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.plan.outputs.version }}
+          NOTES: ${{ steps.plan.outputs.notes }}
+          MODE: ${{ steps.plan.outputs.mode }}
         run: |
-          ls -lh dist
-          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft \
-            --title "Lembra $GITHUB_REF_NAME" \
-            --notes "Windows: instalador e versão portátil. Linux: Flatpak x86_64 e aarch64. Executáveis sem assinatura de código; revise antes de publicar."
+          cd dist
+          sha256sum -- * > SHA256SUMS
+          ls -lh | tee -a "$GITHUB_STEP_SUMMARY"
+          cd ..
+          if [ "$MODE" = draft ]; then
+            gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft \
+              --title "Lembra $GITHUB_REF_NAME" --notes "Rascunho gerado pela tag. Revise antes de publicar."
+          else
+            gh release create "v$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --prerelease --title "Lembra $VERSION · prévia experimental (projeto pessoal)" \
+              --notes-file "$NOTES"
+          fi
