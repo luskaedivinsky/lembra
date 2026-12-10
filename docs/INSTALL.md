@@ -5,6 +5,38 @@ lojas. Instale dependências apenas pelos gerenciadores oficiais de cada sistema
 
 ## GNU/Linux
 
+### Flatpak (recomendado)
+
+Funciona em qualquer distribuição com Flatpak, com GTK4 e libadwaita do runtime
+GNOME. Baixe `Lembra-<versão>-linux-x86_64.flatpak` (ou `aarch64`) na página de
+[Releases](https://github.com/luskaedivinsky/lembra/releases) ou no artefato
+`lembra-flatpak-*` de **Actions → Executáveis**, e instale:
+
+```sh
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install --user Lembra-0.1.0-linux-x86_64.flatpak
+flatpak run io.github.luskaedivinsky.Lembra
+```
+
+O runtime GNOME vem do Flathub na primeira instalação. Depois disso o Lembra
+aparece no menu de aplicativos. Permissões: rede (Google Agenda), cofre da sessão
+(tokens) e janela; arquivos só pelo seletor do sistema. Atualize instalando o novo
+`.flatpak`; remova com `flatpak uninstall io.github.luskaedivinsky.Lembra` (os
+dados ficam em `~/.var/app/io.github.luskaedivinsky.Lembra`).
+
+Para gerar o pacote a partir do código:
+
+```sh
+flatpak-builder --user --install-deps-from=flathub --force-clean --install \
+  build-flatpak packaging/flatpak/io.github.luskaedivinsky.Lembra.yml
+flatpak run --command=lembra io.github.luskaedivinsky.Lembra gui --self-test
+```
+
+Mudou dependências Python ou a versão do runtime? Rode
+`python packaging/flatpak/generate-python-deps.py` para atualizar as wheels fixadas.
+
+### Pelo código-fonte
+
 Arch: siga o README. Para Debian/Ubuntu recentes:
 
 ```sh
@@ -23,6 +55,8 @@ Para registrar a entrada no menu e ajudar o desktop a identificar notificações
 mkdir -p ~/.local/share/applications ~/.local/bin
 ln -sf "$PWD/.venv/bin/lembra-gtk" ~/.local/bin/lembra-gtk
 cp packaging/io.github.luskaedivinsky.Lembra.desktop ~/.local/share/applications/
+install -Dm644 src/lembra/data/io.github.luskaedivinsky.Lembra.svg \
+  ~/.local/share/icons/hicolor/scalable/apps/io.github.luskaedivinsky.Lembra.svg
 ```
 
 Garanta que `~/.local/bin` esteja no PATH da sessão gráfica. Alternativamente,
@@ -31,6 +65,13 @@ edite `Exec=` no arquivo desktop com o caminho absoluto da instalação.
 ## Windows
 
 Guia completo, com toast nativo, início automático e CI: [WINDOWS.md](WINDOWS.md).
+
+**Instalador (recomendado):** baixe `Lembra-<versão>-windows-x64-setup.exe` em
+[Releases](https://github.com/luskaedivinsky/lembra/releases) e abra. Instala só para
+a sua conta, sem administrador, e abre a janela pelo Menu Iniciar. Também há uma
+versão portátil em `.zip`.
+
+**Pelo código-fonte:**
 
 Resumo: o terminal e os lembretes em segundo plano funcionam com o Python de
 python.org (`py -m pip install ".[google]"`, depois `lembra autostart enable`). A

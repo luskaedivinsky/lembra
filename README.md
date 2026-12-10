@@ -51,7 +51,20 @@ pelas distribuições. A versão estável mais recente consultada em 09/12/2026 
 3.15.3. Use o Python fornecido junto de PyGObject pela sua distribuição; misturar
 interpretes pode impedir o carregamento de `gi`. A CI contempla 3.12–3.15.
 
-## Começar no Arch Linux
+## Instalar
+
+| Sistema | Pacote | Como abrir |
+|---|---|---|
+| Windows 11 | `Lembra-<versão>-windows-x64-setup.exe` (instalador por usuário) ou `-portable.zip` | Menu Iniciar → Lembra |
+| Linux | `Lembra-<versão>-linux-x86_64.flatpak` ou `-aarch64.flatpak` | Menu de aplicativos → Lembra |
+
+Os pacotes saem do workflow **Executáveis**: cada execução deixa os arquivos como
+artefatos, e as tags `v*` geram um rascunho em
+[Releases](https://github.com/luskaedivinsky/lembra/releases). Os executáveis ainda
+não têm assinatura de código. Detalhes em [docs/WINDOWS.md](docs/WINDOWS.md) e
+[docs/INSTALL.md](docs/INSTALL.md).
+
+## Rodar pelo código-fonte no Arch Linux
 
 ```sh
 sudo pacman -Syu

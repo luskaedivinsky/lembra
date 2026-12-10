@@ -5,14 +5,42 @@ pacote de habilitação sobre a mesma base de manutenção do 24H2 e do 25H2, en
 que funciona nessas versões deve funcionar nele. Windows 10 não é alvo, embora o
 núcleo não use nada exclusivo do 11.
 
-Há dois jeitos de usar, e eles se complementam:
+Há três jeitos de usar:
 
-| Modo | O que precisa | O que entrega |
+| Modo | Para quem | O que entrega |
 |---|---|---|
-| Terminal + lembretes em segundo plano | Python 3.12+ de python.org ou `winget` | Cadastro pelo terminal, toast nativo do Windows sem janela aberta, Google, ICS e backup |
-| Interface gráfica GTK4 | MSYS2 UCRT64 | A janela completa, com toast nativo enquanto está aberta |
+| **Instalador** (recomendado) | Quem só quer usar | Janela GTK4 completa pelo Menu Iniciar, avisos com o app fechado, sem terminal e sem administrador |
+| Terminal + lembretes | Quem prefere linha de comando | Mesmos recursos pelo `lembra`, com o Python de python.org |
+| Código-fonte no MSYS2 | Quem desenvolve | A janela rodando direto do repositório |
 
-## 1. Terminal e lembretes (sem GTK)
+## Instalar (recomendado)
+
+1. Baixe `Lembra-<versão>-windows-x64-setup.exe` na página de
+   [Releases](https://github.com/luskaedivinsky/lembra/releases). Builds de teste
+   ficam em **Actions → Executáveis → artefato `lembra-windows`** (exige login no GitHub).
+2. Abra o instalador. Como o executável ainda não tem assinatura de código, o
+   SmartScreen pode mostrar "O Windows protegeu o computador": clique em
+   **Mais informações → Executar assim mesmo**.
+3. Escolha se quer o atalho na área de trabalho e se quer **avisar aniversários com
+   o Lembra fechado** (vem marcado). Instala em `%LOCALAPPDATA%\Programs\Lembra`,
+   só para a sua conta.
+4. Abra **Lembra** pelo Menu Iniciar.
+
+Tudo que antes pedia terminal está na janela: o botão de engrenagem abre
+**Conexões e dados**, com o Google, ICS, backup e o grupo **Avisos no Windows**
+(ligar ou desligar o aviso com o app fechado e testar a notificação).
+
+Para remover: **Configurações → Aplicativos → Aplicativos instalados → Lembra →
+Desinstalar**. O desinstalador desliga o início automático e encerra o processo em
+segundo plano. Seus aniversários ficam em `%LOCALAPPDATA%\Lembra` até você apagar.
+
+Quer usar sem instalar? Baixe `Lembra-<versão>-windows-x64-portable.zip`, extraia e
+abra `Lembra\Lembra.exe`. Se ligar o aviso com o app fechado na versão portátil,
+desligue antes de mover ou apagar a pasta.
+
+O executável é x64; no Windows 11 em ARM ele roda pela emulação do próprio Windows.
+
+## Terminal e lembretes (sem GTK)
 
 No PowerShell ou no Terminal do Windows:
 
@@ -51,7 +79,7 @@ Se você mover a pasta da venv, rode `autostart enable` de novo para atualizar o
 caminho. Computador suspenso ou desligado não recebe toast; os lembretes do Google
 continuam valendo depois da sincronização.
 
-## 2. Interface gráfica (MSYS2 UCRT64)
+## Código-fonte com interface (MSYS2 UCRT64)
 
 Instale o [MSYS2](https://www.msys2.org/) e abra o terminal **UCRT64**:
 
@@ -107,6 +135,31 @@ partes (`lembra.google`, uma entrada por parte). Desconectar remove todas.
 Depois apague a pasta do código e, se quiser, `%LOCALAPPDATA%\Lembra` (faça backup
 antes). `autostart disable` também remove o registro do identificador de toast.
 
+## Gerar o executável e o instalador
+
+No terminal **UCRT64** do MSYS2, na pasta do repositório:
+
+```sh
+pacman -S mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-pip \
+  mingw-w64-ucrt-x86_64-python-gobject mingw-w64-ucrt-x86_64-gtk4 \
+  mingw-w64-ucrt-x86_64-libadwaita mingw-w64-ucrt-x86_64-python-cryptography \
+  mingw-w64-ucrt-x86_64-pyinstaller mingw-w64-ucrt-x86_64-pyinstaller-hooks-contrib
+python -m venv --system-site-packages .venv
+.venv/bin/python -m pip install '.[google]'
+.venv/bin/python -m PyInstaller --noconfirm packaging/windows/lembra.spec
+dist/Lembra/Lembra.exe gui --self-test; echo $?
+```
+
+O resultado é a pasta `dist\Lembra`, que funciona sem o MSYS2. Para o instalador,
+instale o [Inno Setup 6](https://jrsoftware.org/isinfo.php) e rode no PowerShell:
+
+```powershell
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.1.0 packaging\windows\lembra.iss
+```
+
+`gui --self-test` abre a janela com dados temporários, cadastra, edita, abre as
+configurações, confere o ícone e fecha. O código de saída diz se passou (0) ou não.
+
 ## O que a CI valida
 
 O workflow `.github/workflows/windows.yml` roda a cada push e pull request:
@@ -116,7 +169,8 @@ O workflow `.github/workflows/windows.yml` roda a cada push e pull request:
 | Núcleo | `windows-2025` (Server 2025, base 26100, x64), Python 3.12 a 3.15 | Testes, registro HKCU real, Gerenciador de Credenciais real, tipos WinRT do toast, fluxo completo pelo terminal com acentos e saída redirecionada, wheel |
 | Núcleo | `windows-11-arm` (Windows 11 Enterprise arm64), Python 3.13 e 3.15 | O mesmo, em Windows 11 cliente |
 | Interface | `windows-2025` + MSYS2 UCRT64 | Testes no Python do MSYS2 e abertura da janela GTK4 real |
-| Release | tags `v*` | Rascunho de release com wheel e sdist validados |
+| Executáveis | `windows-2025`, fora do MSYS2 | `Lembra.exe` abre a janela, instalador instala sem administrador, cria atalho e início automático, app instalado abre, desinstalação limpa tudo |
+| Release | tags `v*` | Rascunho com instalador, portátil, Flatpak e wheel |
 
 O GitHub não oferece runner hospedado com Windows 11 x64 nem com 26H2. Os runners
 hospedados também não têm área de trabalho para exibir o toast, então lá o toast é

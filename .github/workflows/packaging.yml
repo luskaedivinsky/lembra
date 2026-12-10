@@ -78,7 +78,13 @@ jobs:
           LEMBRA_TOAST_DRYRUN: '1'
         run: |
           $setup = (Get-ChildItem dist\Lembra-*-setup.exe).FullName
-          Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=autostart', "/LOG=$env:RUNNER_TEMP\install.log" -Wait
+          # Start-Process -Wait do PowerShell 7 espera também os filhos, e o instalador deixa o
+          # Lembra em segundo plano (aviso com o app fechado). Espera só o processo do setup.
+          $p = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=autostart', "/LOG=$env:RUNNER_TEMP\install.log" -PassThru
+          if (-not $p.WaitForExit(300000)) { throw 'Instalador não terminou em 5 minutos' }
+          if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\install.log"; throw "Instalador falhou ($($p.ExitCode))" }
+          $daemon = Get-Process Lembra -ErrorAction SilentlyContinue
+          if (-not $daemon) { throw 'Lembra em segundo plano não iniciou após a instalação' }
           $app = Join-Path $env:LOCALAPPDATA 'Programs\Lembra'
           $exe = Join-Path $app 'Lembra.exe'
           if (-not (Test-Path $exe)) { Get-Content "$env:RUNNER_TEMP\install.log"; throw 'Lembra.exe não instalado' }
@@ -88,11 +94,13 @@ jobs:
           if ($run -notmatch 'Lembra\.exe"? --db .* daemon --notify$') { throw "Início automático inesperado: $run" }
           $p = Start-Process -FilePath $exe -ArgumentList 'gui', '--self-test' -PassThru -Wait
           if ($p.ExitCode -ne 0) { throw "Autoteste do app instalado falhou ($($p.ExitCode))" }
-          Start-Process (Join-Path $app 'unins000.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait
+          $u = Start-Process (Join-Path $app 'unins000.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -PassThru
+          [void]$u.WaitForExit(300000)
           foreach ($i in 1..60) { if (-not (Test-Path $exe)) { break }; Start-Sleep 1 }
           if (Test-Path $exe) { throw 'Desinstalação não removeu o app' }
           $run = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).Lembra
           if ($run) { throw 'Desinstalação deixou o início automático' }
+          if (Get-Process Lembra -ErrorAction SilentlyContinue) { throw 'Desinstalação deixou o Lembra rodando' }
       - name: Versão portátil
         shell: pwsh
         run: Compress-Archive -Path dist\Lembra -DestinationPath "dist\Lembra-$env:VERSION-windows-x64-portable.zip"
