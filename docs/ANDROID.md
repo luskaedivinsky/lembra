@@ -42,7 +42,7 @@ Transfira cadastros por backup JSON. Cada instalação gerencia seus próprios
 eventos: conectar desktop e celular à mesma agenda pode gerar duas cópias.
 
 Eventos são anuais, de dia inteiro, livres, com lembretes no início do dia e um
-dia antes quando a agenda permite alertas. Horário efetivo depende do fuso e do
+dia antes quando a agenda permite alertas, respeitando seu limite de até dois lembretes. Horário efetivo depende do fuso e do
 cliente. A âncora técnica no ano 2000 não é ano de nascimento.
 
 Não remova o identificador do Lembra na descrição dos eventos. Altere nome/data
