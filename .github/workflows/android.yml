@@ -49,7 +49,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
-            gradle -p android connectedDebugAndroidTest --stacktrace
+            gradle -p android connectedDebugAndroidTest --stacktrace || (adb logcat -d -v brief python.stderr:W python.stdout:I AndroidRuntime:E TestRunner:I '*:S' | tail -n 300; exit 1)
             adb pull /sdcard/Pictures/Lembra/android-preview.png android-preview.png
             adb pull /sdcard/Pictures/Lembra/android-gifts.png android-gifts.png
       - name: Collect installable preview

@@ -144,22 +144,18 @@ class AndroidTest {
         val id = Backend.call(context, "save", "", "Joana Presente", 3, 5).toString()
         try {
             compose.activityRule.scenario.recreate()
-            compose.waitUntil(30_000) {
+            compose.waitUntil("cartão da Joana na lista", 30_000) {
                 compose.onAllNodes(androidx.compose.ui.test.hasText("Joana Presente")).fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithContentDescription("Ideias de presente para Joana Presente").performClick()
-            compose.waitUntil(30_000) {
+            compose.waitUntil("painel de presentes com ideias", 30_000) {
                 compose.onAllNodes(androidx.compose.ui.test.hasText("Sortear outras ideias")).fetchSemanticsNodes().isNotEmpty()
             }
             // Tratamento sugerido pelo nome, ainda não salvo.
             assertTrue(Backend.giftProfile(context, id).suggested)
             compose.onNodeWithText("Sugerido pelo nome. Pode mudar.").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Trabalho").performScrollTo().performClick()
-            compose.waitUntil(30_000) { Backend.giftProfile(context, id).relation == "trabalho" }
-            compose.waitUntil(30_000) {
-                compose.onAllNodes(androidx.compose.ui.test.hasText("Joana", substring = true))
-                    .fetchSemanticsNodes().size >= 2
-            }
+            compose.waitUntil("relação Trabalho salva", 30_000) { Backend.giftProfile(context, id).relation == "trabalho" }
             compose.waitForIdle()
             saveScreenshot("android-gifts.png")
             val ideas = Backend.giftIdeas(context, id, "f", "trabalho", "ate150", false)

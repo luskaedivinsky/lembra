@@ -40,11 +40,10 @@ def _profile(store):
 
 
 def _app(store):
-    import msal
-
     client_id = microsoft_client_id()
     if not client_id:
         raise RuntimeError("O login Microsoft ainda não está configurado nesta versão.")
+    import msal
     cache = msal.SerializableTokenCache()
     raw = vault.load(SERVICE, _profile(store))
     if raw:
