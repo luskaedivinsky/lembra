@@ -59,7 +59,9 @@ jobs:
           LEMBRA_TOAST_DRYRUN: '1'
         run: |
           $exe = Resolve-Path dist\Lembra\Lembra.exe
+          $env:LEMBRA_SELFTEST_LOG = Join-Path $env:RUNNER_TEMP 'selftest.txt'
           $p = Start-Process -FilePath $exe -ArgumentList 'gui', '--self-test' -PassThru -Wait
+          Get-Content $env:LEMBRA_SELFTEST_LOG -ErrorAction SilentlyContinue | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
           if ($p.ExitCode -ne 0) { throw "Autoteste da janela falhou (código $($p.ExitCode))" }
           $db = Join-Path $env:RUNNER_TEMP 'exe.sqlite3'
           $backup = Join-Path $env:RUNNER_TEMP 'exe-backup.json'
@@ -159,7 +161,7 @@ jobs:
           flatpak-builder --user --install-deps-from=flathub --force-clean --disable-rofiles-fuse \
             --repo=repo --install build-flatpak packaging/flatpak/$APP_ID.yml
       - name: Abrir a janela dentro do Flatpak
-        run: dbus-run-session -- xvfb-run -a flatpak run --command=lembra $APP_ID gui --self-test
+        run: dbus-run-session -- xvfb-run -a flatpak run --env=LEMBRA_SELFTEST_LOGIN=1 --command=lembra $APP_ID gui --self-test
       - name: Gerar pacote .flatpak
         run: |
           mkdir -p dist

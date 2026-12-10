@@ -36,5 +36,22 @@ class OAuthWriterTests(unittest.TestCase):
         self.assertEqual(notes, [])
 
 
+class LoginStackTests(unittest.TestCase):
+    @unittest.skipUnless(importlib.util.find_spec("msal") and importlib.util.find_spec("googleapiclient"),
+                         "requer as extras google e microsoft")
+    def test_login_stack_complete_where_installed(self):
+        from lembra.diagnostics import login_stack
+        self.assertEqual(login_stack(), [])
+
+    def test_missing_module_is_reported_by_name(self):
+        from unittest import mock
+
+        from lembra import diagnostics
+        with mock.patch.object(diagnostics, "MODULES", ["modulo_que_nao_existe.sub"]):
+            problems = diagnostics.login_stack()
+        self.assertEqual(len(problems), 1)
+        self.assertIn("modulo_que_nao_existe", problems[0])
+
+
 if __name__ == "__main__":
     unittest.main()

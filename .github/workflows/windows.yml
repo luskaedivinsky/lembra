@@ -125,7 +125,9 @@ jobs:
           "$PY" -m pip install '.[google,microsoft]'
       - name: Testes do núcleo no Python do MSYS2
         run: '"$PY" -m unittest discover -s tests -v'
-      - name: Abrir a janela real (cadastro, edição e configurações)
+      - name: Abrir a janela real (cadastro, edição, presentes e login completo)
+        env:
+          LEMBRA_SELFTEST_LOGIN: '1'
         run: timeout 300 "$PY" tests/gtk_smoke.py
 
   physical-26h2:

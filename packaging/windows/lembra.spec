@@ -12,15 +12,20 @@ datas = collect_data_files("lembra", includes=["data/*.svg", "data/*.json"])
 datas += collect_data_files("googleapiclient", includes=["discovery_cache/documents/calendar.v3.json"])
 # keyring encontra o backend do Windows por metadados de pacote.
 for distribution in ("keyring", "google-api-python-client", "google-auth", "google-auth-oauthlib",
-                     "msal"):
+                     "msal", "requests", "pywin32-ctypes", "jaraco.classes", "jaraco.functools",
+                     "jaraco.context"):
     datas += copy_metadata(distribution)
 
 a = Analysis(  # noqa: F821
     [os.path.join(HERE, "lembra_main.py")],
     datas=datas,
     # GdkPixbuf leva os leitores de imagem (inclusive SVG, usado pelos ícones).
-    hiddenimports=(collect_submodules("lembra") + collect_submodules("msal")
-                   + ["keyring.backends.Windows", "gi.repository.GdkPixbuf"]),
+    # Login e sincronização são importados só ao clicar em Entrar; leva os pacotes inteiros.
+    hiddenimports=([m for pkg in ("lembra", "msal", "google_auth_oauthlib", "googleapiclient",
+                                  "google.auth", "google.oauth2", "keyring", "win32ctypes",
+                                  "requests_oauthlib", "oauthlib", "httplib2", "jaraco")
+                    for m in collect_submodules(pkg)]
+                   + ["gi.repository.GdkPixbuf"]),
     hookspath=[os.path.join(HERE, "hooks")],
     hooksconfig={
         "gi": {
@@ -30,7 +35,7 @@ a = Analysis(  # noqa: F821
             "languages": ["pt_BR"],
         },
     },
-    excludes=["tkinter", "unittest", "pydoc"],
+    excludes=["tkinter"],
 )
 pyz = PYZ(a.pure)  # noqa: F821
 exe = EXE(  # noqa: F821

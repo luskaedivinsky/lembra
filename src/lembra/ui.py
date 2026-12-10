@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Interface nativa GTK4/libadwaita. Rede em thread, widgets apenas no main loop."""
+import os
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -219,8 +220,13 @@ class Application(Adw.Application):
                 self.status.set_label(success)
                 self.toast(success)
             except Exception as exc:
-                self.status.set_label(f"Não foi possível conectar ({type(exc).__name__}). Seus dados locais estão salvos.")
+                kind = type(exc).__name__
+                if isinstance(exc, ModuleNotFoundError) and exc.name:
+                    kind = f"componente ausente: {exc.name}"
+                self.status.set_label(f"Não foi possível conectar ({kind}). Seus dados locais estão salvos.")
                 detail = str(exc) if isinstance(exc, RuntimeError) else ""
+                if isinstance(exc, ImportError):
+                    detail = "Falta um componente neste pacote do Lembra. Avise o projeto."
                 self.toast(detail or "Confira a conexão, o login da conta e o cofre de senhas.")
             if after:
                 after()
@@ -531,6 +537,11 @@ def self_test(app):
             broken = [name for name in (APP_ID, *ICONS) if not _renders(app.window, name)]
             assert not broken, f"ícones sem desenho: {', '.join(broken)}"
             app.tick()
+            # Pacotes prontos (exe, Flatpak) precisam levar tudo que o login usa.
+            if getattr(sys, "frozen", False) or os.environ.get("LEMBRA_SELFTEST_LOGIN") == "1":
+                from .diagnostics import login_stack
+                problems = login_stack()
+                assert not problems, "login incompleto: " + "; ".join(problems)
         except Exception as exc:
             failures.append(exc)
         finally:
@@ -561,6 +572,11 @@ def main(store=None, test=False):
     import tempfile
     with tempfile.TemporaryDirectory() as directory:
         failures = self_test(Application(Store(Path(directory) / "self-test.sqlite3")))
-    for failure in failures:
-        print(f"Autoteste falhou: {type(failure).__name__}: {failure}", file=sys.stderr)
+    lines = [f"Autoteste falhou: {type(f).__name__}: {f}" for f in failures]
+    for line in lines:
+        print(line, file=sys.stderr)
+    # Executáveis de janela não têm terminal: a CI lê o resultado deste arquivo.
+    log = os.environ.get("LEMBRA_SELFTEST_LOG")
+    if log:
+        Path(log).write_text("\n".join(lines or ["Autoteste passou."]) + "\n", encoding="utf-8")
     raise SystemExit(1 if failures else 0)
