@@ -49,7 +49,7 @@ winget install --id Python.Python.3.15 -e
 git clone https://github.com/luskaedivinsky/lembra.git
 cd lembra
 py -m venv .venv
-.venv\Scripts\python -m pip install ".[google]"
+.venv\Scripts\python -m pip install ".[google,microsoft]"
 .venv\Scripts\lembra add "Maria" 15/08
 .venv\Scripts\lembra list
 .venv\Scripts\lembra notify-test
@@ -91,7 +91,7 @@ pacman -S mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-pip \
 git clone https://github.com/luskaedivinsky/lembra.git
 cd lembra
 python -m venv --system-site-packages .venv
-.venv/bin/python -m pip install '.[google]'
+.venv/bin/python -m pip install '.[google,microsoft]'
 .venv/bin/python -m lembra gui
 ```
 
@@ -145,7 +145,7 @@ pacman -S mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-pip \
   mingw-w64-ucrt-x86_64-libadwaita mingw-w64-ucrt-x86_64-python-cryptography \
   mingw-w64-ucrt-x86_64-pyinstaller mingw-w64-ucrt-x86_64-pyinstaller-hooks-contrib
 python -m venv --system-site-packages .venv
-.venv/bin/python -m pip install '.[google]'
+.venv/bin/python -m pip install '.[google,microsoft]'
 .venv/bin/python -m PyInstaller --noconfirm packaging/windows/lembra.spec
 dist/Lembra/Lembra.exe gui --self-test; echo $?
 ```
@@ -154,7 +154,7 @@ O resultado é a pasta `dist\Lembra`, que funciona sem o MSYS2. Para o instalado
 instale o [Inno Setup 6](https://jrsoftware.org/isinfo.php) e rode no PowerShell:
 
 ```powershell
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.1.1 packaging\windows\lembra.iss
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.1.2 packaging\windows\lembra.iss
 ```
 
 `gui --self-test` abre a janela com dados temporários, cadastra, edita, abre as

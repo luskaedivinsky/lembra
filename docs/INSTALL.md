@@ -14,7 +14,7 @@ GNOME. Baixe `Lembra-<versão>-linux-x86_64.flatpak` (ou `aarch64`) na página d
 
 ```sh
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install --user Lembra-0.1.1-linux-x86_64.flatpak
+flatpak install --user Lembra-0.1.2-linux-x86_64.flatpak
 flatpak run io.github.luskaedivinsky.Lembra
 ```
 
@@ -42,7 +42,7 @@ Arch: siga o README. Para Debian/Ubuntu recentes:
 ```sh
 sudo apt install python3 python3-venv python3-pip python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gnome-keyring
 python3 -m venv --system-site-packages .venv
-.venv/bin/python -m pip install '.[google]'
+.venv/bin/python -m pip install '.[google,microsoft]'
 .venv/bin/lembra-gtk
 ```
 
@@ -74,7 +74,7 @@ versão portátil em `.zip`.
 **Pelo código-fonte:**
 
 Resumo: o terminal e os lembretes em segundo plano funcionam com o Python de
-python.org (`py -m pip install ".[google]"`, depois `lembra autostart enable`). A
+python.org (`py -m pip install ".[google,microsoft]"`, depois `lembra autostart enable`). A
 interface gráfica precisa do MSYS2 **UCRT64**, sem misturar com o Python da
 Microsoft Store:
 
@@ -84,7 +84,7 @@ pacman -S mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-pip mingw-w6
 git clone https://github.com/luskaedivinsky/lembra.git
 cd lembra
 python -m venv --system-site-packages .venv
-.venv/bin/python -m pip install '.[google]'
+.venv/bin/python -m pip install '.[google,microsoft]'
 .venv/bin/python -m lembra gui
 ```
 
@@ -100,7 +100,7 @@ brew install python pygobject3 gtk4 libadwaita
 git clone https://github.com/luskaedivinsky/lembra.git
 cd lembra
 python3 -m venv --system-site-packages .venv
-.venv/bin/python -m pip install '.[google]'
+.venv/bin/python -m pip install '.[google,microsoft]'
 .venv/bin/lembra-gtk
 ```
 
@@ -120,7 +120,7 @@ pkg search python3
 ```
 
 Instale GTK4, libadwaita, um Python >=3.12 e o PyGObject correspondente; depois crie
-a venv com `--system-site-packages` e instale `.[google]`. Requer sessão gráfica,
+a venv com `--system-site-packages` e instale `.[google,microsoft]`. Requer sessão gráfica,
 D-Bus para notificações e cofre compatível para tokens. Não foi testado em FreeBSD.
 
 ## Dados e desinstalação

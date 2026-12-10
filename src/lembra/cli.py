@@ -61,9 +61,9 @@ def _daemon(store, args):
                   "nova tentativa no próximo ciclo.", file=sys.stderr, flush=True)
 
     def remote():
-        if store.get("google_calendar_id") and store.get("google_auto_sync", True):
-            from .google import sync
-            print(date.today(), sync(store), flush=True)
+        from .cloud import connected, sync_all
+        if connected(store):
+            print(date.today(), sync_all(store), flush=True)
 
     while True:
         if time.monotonic() >= next_sync:
@@ -116,10 +116,13 @@ def main(argv=None):
     gui_parser = commands.add_parser("gui", help="Abrir a janela (padrão sem comando)")
     gui_parser.add_argument("--self-test", action="store_true",
                             help="Abrir, percorrer a janela com dados temporários e sair")
-    commands.add_parser("sync")
-    commands.add_parser("disconnect")
-    login = commands.add_parser("connect-google")
-    login.add_argument("client_json", type=Path)
+    commands.add_parser("sync", help="Sincronizar todas as agendas conectadas")
+    disconnect = commands.add_parser("disconnect", help="Remover o login de uma agenda")
+    disconnect.add_argument("provider", nargs="?", default="google", choices=["google", "microsoft"])
+    login = commands.add_parser("connect-google", help="Entrar com Google pelo navegador")
+    login.add_argument("client_json", type=Path, nargs="?",
+                       help="Opcional: JSON do seu próprio app OAuth (opção avançada)")
+    commands.add_parser("connect-microsoft", help="Entrar com Microsoft (Outlook) pelo navegador")
     daemon = commands.add_parser("daemon", help="Sincronização, hooks e avisos em segundo plano")
     daemon.add_argument("--interval", type=int, default=900)
     daemon.add_argument("--hook", action="store_true", help="Enviar aniversários ao hook configurado")
@@ -127,6 +130,11 @@ def main(argv=None):
                         help="Exibir notificações nativas do Windows sem a janela aberta")
     daemon.add_argument("--once", action="store_true", help="Executar um único ciclo e sair")
     commands.add_parser("today")
+    gift = commands.add_parser("presente", help="Sortear ideias de presente para alguém")
+    gift.add_argument("id")
+    gift.add_argument("--genero", choices=["f", "m", "nenhum"], help="Corrige a sugestão pelo nome")
+    gift.add_argument("--relacao", choices=["familia", "amigo", "par", "trabalho"])
+    gift.add_argument("--orcamento", choices=["ate50", "ate150", "mais150"])
     autostart = commands.add_parser("autostart", help="Windows: iniciar lembretes ao entrar na conta")
     autostart.add_argument("action", choices=["enable", "disable", "status"])
     commands.add_parser("notify-test", help="Windows: exibir uma notificação de teste")
@@ -154,6 +162,25 @@ def main(argv=None):
         elif args.command in ("list", "today"):
             for person, when in upcoming(store.all(), days=0 if args.command == "today" else 366):
                 print(f"{person.id}  {person.day:02}/{person.month:02}  {person.name}  → {when}")
+        elif args.command == "presente":
+            from . import gifts
+            person = next((p for p in store.all() if p.id == args.id), None)
+            if not person:
+                raise ValueError("Cadastro não encontrado.")
+            profile = gifts.load_profile(store, person)
+            gender = {"nenhum": ""}.get(args.genero, args.genero)
+            gender = profile["gender"] if gender is None else gender
+            relation = args.relacao or profile["relation"]
+            budget = args.orcamento or profile["budget"]
+            if args.genero or args.relacao or args.orcamento:
+                gifts.save_profile(store, person, gender, relation, budget)
+            result = gifts.suggest(person, gender, relation, budget)
+            print(f"Ideias para {person.name} ({gifts.GENDERS[gender]}, "
+                  f"{gifts.RELATIONS[relation]}, {gifts.BUDGETS[budget]}):")
+            for idea in result["gifts"]:
+                print(f"  • {idea.title}: {idea.detail}")
+            print(f"Para o dia: {result['moment'].title}. {result['moment'].detail}")
+            print(f"Mensagem: {result['message']}")
         elif args.command == "remove":
             store.delete(args.id)
         elif args.command == "export":
@@ -164,15 +191,22 @@ def main(argv=None):
         elif args.command == "restore":
             print(f"{store.restore(args.path)} cadastro(s) restaurado(s).")
         elif args.command == "connect-google":
-            from .google import service_for, sync
-            service = service_for(store, args.client_json, interactive=True)
-            print(sync(store, service))
+            from .google import connect
+            print(connect(store, args.client_json))
+        elif args.command == "connect-microsoft":
+            from .microsoft import connect
+            print(connect(store))
         elif args.command == "disconnect":
-            from .google import disconnect
-            disconnect(store)
+            if args.provider == "microsoft":
+                from .microsoft import disconnect as remove_login
+            else:
+                from .google import disconnect as remove_login
+            remove_login(store)
         elif args.command == "sync":
-            from .google import sync
-            print(sync(store))
+            from .cloud import connected, sync_all
+            if not connected(store):
+                raise RuntimeError("Nenhuma agenda conectada. Use connect-google ou connect-microsoft.")
+            print(sync_all(store))
         elif args.command == "daemon":
             _daemon(store, args)
         elif args.command == "autostart":

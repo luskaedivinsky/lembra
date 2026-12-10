@@ -23,7 +23,7 @@ APP_ID = "io.github.luskaedivinsky.Lembra"
 ICON_DIR = Path(__file__).resolve().parent / "data"
 # Ícones simbólicos usados pela janela; o autoteste confere que todos são desenhados.
 ICONS = ("emblem-system-symbolic", "x-office-calendar-symbolic", "document-edit-symbolic",
-         "user-trash-symbolic")
+         "user-trash-symbolic", "lembra-gift-symbolic")
 
 
 class Application(Adw.Application):
@@ -173,6 +173,7 @@ class Application(Adw.Application):
             icon = Gtk.Image(icon_name="x-office-calendar-symbolic")
             row.add_prefix(icon)
             for symbol, hint, callback in [
+                ("lembra-gift-symbolic", "Ideias de presente", self.gift_ideas),
                 ("document-edit-symbolic", "Editar", self.edit),
                 ("user-trash-symbolic", "Excluir", self.remove),
             ]:
@@ -203,7 +204,7 @@ class Application(Adw.Application):
                                   "Nova tentativa em 1 minuto.")
         return True
 
-    def background(self, work, success="Agenda atualizada"):
+    def background(self, work, success="Agenda atualizada", after=None):
         if self.busy:
             self.toast("Uma sincronização já está em andamento.")
             return
@@ -219,15 +220,107 @@ class Application(Adw.Application):
                 self.toast(success)
             except Exception as exc:
                 self.status.set_label(f"Não foi possível conectar ({type(exc).__name__}). Seus dados locais estão salvos.")
-                self.toast("Confira a conexão, as credenciais OAuth e o cofre de senhas.")
+                detail = str(exc) if isinstance(exc, RuntimeError) else ""
+                self.toast(detail or "Confira a conexão, o login da conta e o cofre de senhas.")
+            if after:
+                after()
             return False
         future.add_done_callback(lambda _f: GLib.idle_add(finish))
 
     def auto_sync(self):
-        if self.store.get("google_calendar_id") and self.store.get("google_auto_sync", True) and not self.busy:
-            from .google import sync
-            self.background(lambda: sync(self.store))
+        from .cloud import connected, sync_all
+        if connected(self.store) and not self.busy:
+            self.background(lambda: sync_all(self.store))
         return True
+
+    def gift_ideas(self, person):
+        """Janela de dicas: perfil editável, três presentes, uma ideia para o dia e mensagem."""
+        from . import gifts
+        profile = gifts.load_profile(self.store, person)
+        window = Adw.Window(transient_for=self.window, modal=True, title="Ideias de presente",
+                            default_width=480, default_height=720)
+        toolbar = Adw.ToolbarView()
+        header = Adw.HeaderBar()
+        header.set_title_widget(Adw.WindowTitle(title="Ideias de presente", subtitle=person.name))
+        toolbar.add_top_bar(header)
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_top=18,
+                       margin_bottom=18, margin_start=12, margin_end=12)
+        choices = Adw.PreferencesGroup(title="Para quem")
+        combos = {}
+        for key, title, options in [("gender", "Tratamento", gifts.GENDERS),
+                                    ("relation", "Relação", gifts.RELATIONS),
+                                    ("budget", "Quanto gastar", gifts.BUDGETS)]:
+            combo = Adw.ComboRow(title=title, model=Gtk.StringList.new(list(options.values())))
+            combo.set_selected(list(options).index(profile[key]))
+            combos[key] = (combo, list(options))
+            choices.add(combo)
+        if profile["suggested"]:
+            combos["gender"][0].set_subtitle("Sugerido pelo nome. Pode mudar.")
+        body.append(choices)
+        ideas = Adw.PreferencesGroup(title="Presentes")
+        moment = Adw.PreferencesGroup(title="Para tornar o dia especial")
+        message = Adw.PreferencesGroup(title="Mensagem")
+        for group in (ideas, moment, message):
+            body.append(group)
+        rows = []
+        message_label = Gtk.Label(wrap=True, xalign=0, selectable=True, margin_top=12,
+                                  margin_bottom=12, margin_start=12, margin_end=12)
+        frame = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        frame.add_css_class("boxed-list")
+        frame.append(message_label)
+        message.add(frame)
+        copy = Gtk.Button(icon_name="edit-copy-symbolic", tooltip_text="Copiar mensagem",
+                          valign=Gtk.Align.CENTER)
+        copy.add_css_class("flat")
+        message.set_header_suffix(copy)
+
+        def current():
+            return {key: options[combo.get_selected()] for key, (combo, options) in combos.items()}
+
+        def shuffle(*_):
+            for group, row in rows:
+                group.remove(row)
+            rows.clear()
+            chosen = current()
+            result = gifts.suggest(person, chosen["gender"], chosen["relation"], chosen["budget"])
+            for idea, group in [*((i, ideas) for i in result["gifts"]), (result["moment"], moment)]:
+                row = Adw.ActionRow(title=GLib.markup_escape_text(idea.title),
+                                    subtitle=GLib.markup_escape_text(idea.detail))
+                row.set_subtitle_lines(0)
+                group.add(row)
+                rows.append((group, row))
+            message_label.set_label(result["message"])
+            window.ideas = [row for _group, row in rows]
+
+        def changed(*_):
+            chosen = current()
+            gifts.save_profile(self.store, person, chosen["gender"], chosen["relation"],
+                               chosen["budget"])
+            combos["gender"][0].set_subtitle("")
+            shuffle()
+
+        for combo, _options in combos.values():
+            combo.connect("notify::selected", changed)
+        copy.connect("clicked", lambda *_: (self.window.get_clipboard().set(message_label.get_label()),
+                                            self.toast("Mensagem copiada")))
+        again = Gtk.Button(label="Sortear outras ideias", halign=Gtk.Align.CENTER)
+        again.add_css_class("suggested-action")
+        again.add_css_class("pill")
+        again.connect("clicked", shuffle)
+        body.append(again)
+        note = Gtk.Label(label="As ideias são geradas neste computador. Nenhum nome é enviado "
+                         "para a internet.", wrap=True, xalign=0.5)
+        note.add_css_class("dim-label")
+        note.add_css_class("caption")
+        body.append(note)
+        shuffle()
+        clamp = Adw.Clamp(maximum_size=560, child=body)
+        toolbar.set_content(Gtk.ScrolledWindow(child=clamp, hscrollbar_policy=Gtk.PolicyType.NEVER))
+        window.set_content(toolbar)
+        window.shuffle = shuffle
+        self.gift_window = window
+        window.present()
+        return window
 
     def choose_file(self, title, save, callback, filename=None):
         dialog = Gtk.FileChooserNative(title=title, transient_for=self.window,
@@ -253,8 +346,9 @@ class Application(Adw.Application):
         window = Adw.PreferencesWindow(transient_for=self.window, modal=True, title="Conexões e dados")
         page = Adw.PreferencesPage()
         window.add(page)
-        connections = Adw.PreferencesGroup(title="Google Agenda",
-            description="Cria uma agenda própria. O Samsung Calendar pode exibi-la pela sua conta Google.")
+        connections = Adw.PreferencesGroup(title="Agendas na nuvem",
+            description="Entre com sua conta pelo navegador. O Lembra cria uma agenda própria, e os "
+                        "lembretes chegam ao celular (inclusive Samsung Calendar) e ao Outlook.")
         page.add(connections)
 
         def action(group, title, subtitle, label, callback):
@@ -263,24 +357,63 @@ class Application(Adw.Application):
             button.connect("clicked", lambda *_: callback())
             row.add_suffix(button)
             group.add(row)
+            return row, button
+
+        from . import google, microsoft
+
+        def state(name):
+            on = bool(self.store.get(f"{name}_calendar_id")) and self.store.get(f"{name}_auto_sync", True)
+            return on
+
+        accounts = {}
+
+        def refresh_accounts():
+            for name, (row, button, module, label) in accounts.items():
+                if state(name):
+                    who = self.store.get(f"{name}_account") or "conta conectada"
+                    row.set_subtitle(f"Conectado: {who}")
+                    button.set_label("Desconectar")
+                    button.set_sensitive(True)
+                elif module.available():
+                    row.set_subtitle(f"Entrar com sua conta {label} pelo navegador.")
+                    button.set_label("Entrar")
+                    button.set_sensitive(True)
+                else:
+                    row.set_subtitle("Login ainda não configurado nesta versão.")
+                    button.set_label("Entrar")
+                    button.set_sensitive(False)
+
+        def toggle(name, module, label):
+            if state(name):
+                self.background(lambda: module.disconnect(self.store),
+                                f"{label} desconectado; eventos preservados", refresh_accounts)
+            else:
+                self.status.set_label("Conclua o login na janela do navegador…")
+                self.background(lambda: module.connect(self.store),
+                                f"{label} conectado e atualizado", refresh_accounts)
+
+        for name, module, title, label in [
+            ("google", google, "Google Agenda", "Google"),
+            ("microsoft", microsoft, "Outlook e Microsoft 365", "Microsoft"),
+        ]:
+            row, button = action(connections, title, "", "Entrar",
+                                 lambda n=name, m=module, lb=label: toggle(n, m, lb))
+            accounts[name] = (row, button, module, label)
+        refresh_accounts()
+        action(connections, "Sincronizar agora",
+               "O Lembra é a origem dos aniversários. Alterações feitas na agenda serão substituídas.",
+               "Sincronizar", self.auto_sync)
+        self.accounts = accounts
 
         def connect_file(path):
-            from .google import service_for, sync
-            self.background(lambda: sync(self.store, service_for(self.store, path, True)), "Google conectado e atualizado")
+            self.background(lambda: google.connect(self.store, path),
+                            "Google conectado e atualizado", refresh_accounts)
 
-        def disconnect():
-            from .google import disconnect as revoke_local
-            def work():
-                revoke_local(self.store)
-                self.store.set("google_auto_sync", False)
-            self.background(work, "Credenciais locais removidas; eventos preservados")
-
-        action(connections, "Conectar conta", "Selecione o JSON OAuth do tipo Aplicativo para computador.",
-               "Conectar", lambda: self.choose_file("Credenciais OAuth Google", False, connect_file))
-        action(connections, "Atualizar agenda", "O Lembra é a origem dos aniversários. Alterações remotas serão substituídas.",
-               "Sincronizar", self.auto_sync)
-        action(connections, "Desconectar", "Remove o token do cofre. Revogue o acesso também na conta Google.",
-               "Desconectar", disconnect)
+        advanced = Adw.PreferencesGroup(title="Avançado",
+            description="Para quem prefere usar o próprio app OAuth do Google Cloud.")
+        page.add(advanced)
+        action(advanced, "Google com meu app OAuth", "Selecione o JSON do tipo Aplicativo para computador.",
+               "Escolher JSON", lambda: self.choose_file("Credenciais OAuth Google", False, connect_file))
         files = Adw.PreferencesGroup(title="Seus dados",
             description="ICS é uma cópia para importar em Outlook, Apple Calendar e outras agendas.")
         page.add(files)
@@ -385,8 +518,13 @@ def self_test(app):
             app.search.set_text("editada")
             app.refresh()
             assert len(app.rows) == 1, "busca não encontrou"
+            gift = app.gift_ideas(app.store.all()[0])
+            assert len(gift.ideas) >= 3, "dicas de presente vazias"
+            gift.shuffle()
+            gift.close()
             app.settings()
             assert app.settings_window is not None, "configurações não abriram"
+            assert set(app.accounts) == {"google", "microsoft"}, "agendas na nuvem ausentes"
             theme = Gtk.IconTheme.get_for_display(app.window.get_display())
             assert theme.has_icon(APP_ID), "ícone do app não encontrado"
             # Existir no tema não basta: sem o leitor de SVG o GTK desenha "imagem faltando".

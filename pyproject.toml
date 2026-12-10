@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lembra"
-version = "0.1.1"
+version = "0.1.2"
 description = "Aniversários, pessoas e software livre. Python + GTK4."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -15,6 +15,7 @@ dependencies = []
 
 [project.optional-dependencies]
 google = ["google-api-python-client>=2.150,<3", "google-auth-oauthlib>=1.2,<2", "keyring>=25,<27"]
+microsoft = ["msal>=1.30,<2", "requests>=2.31,<3", "keyring>=25,<27"]
 desktop = ["PyGObject>=3.50"]
 dev = ["ruff>=0.9", "build>=1.2"]
 
@@ -28,7 +29,7 @@ lembra-gtk = "lembra.ui:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-lembra = ["data/*.svg"]
+lembra = ["data/*.svg", "data/*.json"]
 
 [tool.ruff]
 target-version = "py312"

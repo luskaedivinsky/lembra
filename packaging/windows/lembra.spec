@@ -7,18 +7,20 @@ from PyInstaller.utils.hooks import collect_data_files, collect_submodules, copy
 
 HERE = SPECPATH  # noqa: F821 (definido pelo PyInstaller)
 
-datas = collect_data_files("lembra", includes=["data/*.svg"])
+datas = collect_data_files("lembra", includes=["data/*.svg", "data/*.json"])
 # Documento de descoberta da Calendar API, usado offline por googleapiclient.
 datas += collect_data_files("googleapiclient", includes=["discovery_cache/documents/calendar.v3.json"])
 # keyring encontra o backend do Windows por metadados de pacote.
-for distribution in ("keyring", "google-api-python-client", "google-auth", "google-auth-oauthlib"):
+for distribution in ("keyring", "google-api-python-client", "google-auth", "google-auth-oauthlib",
+                     "msal"):
     datas += copy_metadata(distribution)
 
 a = Analysis(  # noqa: F821
     [os.path.join(HERE, "lembra_main.py")],
     datas=datas,
     # GdkPixbuf leva os leitores de imagem (inclusive SVG, usado pelos ícones).
-    hiddenimports=collect_submodules("lembra") + ["keyring.backends.Windows", "gi.repository.GdkPixbuf"],
+    hiddenimports=(collect_submodules("lembra") + collect_submodules("msal")
+                   + ["keyring.backends.Windows", "gi.repository.GdkPixbuf"]),
     hookspath=[os.path.join(HERE, "hooks")],
     hooksconfig={
         "gi": {

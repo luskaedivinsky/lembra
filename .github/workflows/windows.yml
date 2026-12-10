@@ -54,7 +54,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install '.[google,dev]'
+      - run: python -m pip install '.[google,microsoft,dev]'
       - name: Testes (inclui registro HKCU, Gerenciador de Credenciais e WinRT)
         run: python -m unittest discover -s tests -v
       - run: python -m compileall -q src
@@ -122,7 +122,7 @@ jobs:
           # O layout da venv varia entre versões do MSYS2 (bin ou Scripts).
           if [ -x .venv/bin/python.exe ]; then PY=.venv/bin/python.exe; else PY=.venv/Scripts/python.exe; fi
           echo "PY=$PY" >> "$GITHUB_ENV"
-          "$PY" -m pip install '.[google]'
+          "$PY" -m pip install '.[google,microsoft]'
       - name: Testes do núcleo no Python do MSYS2
         run: '"$PY" -m unittest discover -s tests -v'
       - name: Abrir a janela real (cadastro, edição e configurações)
@@ -150,7 +150,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.15'
-      - run: python -m pip install '.[google,dev]'
+      - run: python -m pip install '.[google,microsoft,dev]'
       - name: Testes com toast real na área de trabalho
         run: python -m unittest discover -s tests -v
       - name: Notificação visível pelo comando do usuário

@@ -5,6 +5,7 @@ from datetime import timedelta
 
 from . import vault
 from .locking import profile_lock
+from .oauth import google_client_config
 from .store import Store
 
 SCOPES = ["https://www.googleapis.com/auth/calendar.app.created"]
@@ -23,9 +24,17 @@ def credentials(store: Store, client_file=None, interactive=False):
     if creds and creds.expired and creds.refresh_token:
         creds.refresh(Request())
     if not creds or not creds.valid:
-        if not interactive or not client_file:
+        if not interactive:
             raise RuntimeError("Conecte o Google nas configurações antes de sincronizar.")
-        flow = InstalledAppFlow.from_client_secrets_file(str(client_file), SCOPES)
+        if client_file:
+            # Opção avançada: app OAuth próprio da pessoa (JSON baixado do Google Cloud).
+            flow = InstalledAppFlow.from_client_secrets_file(str(client_file), SCOPES)
+        else:
+            config = google_client_config()
+            if not config:
+                raise RuntimeError("O login Google ainda não está configurado nesta versão. "
+                                   "Use a opção avançada com o JSON do seu app OAuth.")
+            flow = InstalledAppFlow.from_client_config(config, SCOPES)
         creds = flow.run_local_server(port=0, open_browser=True, timeout_seconds=180,
                                       authorization_prompt_message="Autorize no navegador.",
                                       success_message="Google conectado. Pode fechar esta aba.")
@@ -37,6 +46,16 @@ def disconnect(store):
     vault.delete(SERVICE, str(store.path.resolve()))
     store.set("google_auto_sync", False)
     # Mantém calendar_id para reconectar sem criar uma agenda duplicada.
+
+
+def connect(store, client_file=None):
+    """Login pelo navegador e primeira sincronização (cria a agenda dedicada)."""
+    service = service_for(store, client_file, interactive=True)
+    return sync(store, service)
+
+
+def available():
+    return google_client_config() is not None
 
 
 def service_for(store, client_file=None, interactive=False):

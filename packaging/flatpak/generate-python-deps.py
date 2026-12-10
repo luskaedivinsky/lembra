@@ -25,7 +25,9 @@ GLIBC = ["manylinux_2_39", "manylinux_2_34", "manylinux_2_28", "manylinux_2_17",
 def requirements():
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     build = project["build-system"]["requires"]
-    return build + project["project"]["optional-dependencies"]["google"]
+    extras = project["project"]["optional-dependencies"]
+    wanted = dict.fromkeys(extras["google"] + extras["microsoft"])  # sem duplicatas, em ordem
+    return build + list(wanted)
 
 
 def download(arch, python, dest):

@@ -79,5 +79,45 @@ class GoogleTests(unittest.TestCase):
         self.events.delete.assert_not_called()
 
 
+class GoogleLoginTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.store = Store(Path(self.temp.name) / "db")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_login_without_json_uses_embedded_public_client(self):
+        from unittest import mock
+
+        from lembra import google
+        creds = mock.Mock(valid=True, expired=False)
+        creds.to_json.return_value = "{}"
+        flow = mock.Mock()
+        flow.run_local_server.return_value = creds
+        env = {"LEMBRA_GOOGLE_CLIENT_ID": "id.apps.googleusercontent.com",
+               "LEMBRA_GOOGLE_CLIENT_SECRET": "publico"}
+        with mock.patch.dict("os.environ", env), \
+                mock.patch.object(google.vault, "load", return_value=None), \
+                mock.patch.object(google.vault, "save"), \
+                mock.patch("google_auth_oauthlib.flow.InstalledAppFlow.from_client_config",
+                           return_value=flow) as from_config:
+            self.assertIs(google.credentials(self.store, interactive=True), creds)
+        config, scopes = from_config.call_args.args
+        self.assertEqual(config["installed"]["client_id"], env["LEMBRA_GOOGLE_CLIENT_ID"])
+        self.assertEqual(scopes, google.SCOPES)
+
+    def test_login_without_any_client_explains_the_json_option(self):
+        from unittest import mock
+
+        from lembra import google, oauth
+        with mock.patch.object(oauth, "_packaged", return_value={}), \
+                mock.patch.dict("os.environ", {"LEMBRA_GOOGLE_CLIENT_ID": ""}), \
+                mock.patch.object(google.vault, "load", return_value=None):
+            with self.assertRaises(RuntimeError) as ctx:
+                google.credentials(self.store, interactive=True)
+        self.assertIn("JSON", str(ctx.exception))
+
+
 if __name__ == "__main__":
     unittest.main()

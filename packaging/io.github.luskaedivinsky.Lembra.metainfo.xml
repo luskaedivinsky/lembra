@@ -38,6 +38,12 @@
     <display_length compare="ge">360</display_length>
   </requires>
   <releases>
+    <release version="0.1.2" date="2026-12-10" type="development">
+      <description>
+        <p>Login pelo navegador com Google e Microsoft, sem arquivo JSON, e dicas de
+        presente com ideias para o dia e mensagem pronta. Projeto pessoal e experimental.</p>
+      </description>
+    </release>
     <release version="0.1.1" date="2026-12-10" type="development">
       <description>
         <p>Primeira versão empacotada: Flatpak no Linux e instalador no Windows,

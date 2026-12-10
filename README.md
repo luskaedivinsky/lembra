@@ -7,7 +7,7 @@ e interface nativa Android em Kotlin/Compose. Você cadastra **nome e dia/mês**
 sem ano de nascimento. Os dados ficam
 no dispositivo; conectar o Google é opcional.
 
-> **Prévias para avaliação:** desktop 0.1.1 e Android 0.2.0-alpha1.
+> **Prévias para avaliação:** desktop 0.1.2 e Android 0.2.0-alpha1.
 > [Android: instalação, build e limites](docs/ANDROID.md). O APK de teste é
 > produzido pela CI após aprovação dos testes, sem publicação em lojas.
 > Não existe promessa de compatibilidade universal apenas por usar GTK4.
@@ -19,6 +19,10 @@ no dispositivo; conectar o Google é opcional.
 - Notificações locais via GNotification enquanto a interface está aberta.
 - Windows: toast nativo, também com a janela fechada (`lembra autostart enable`),
   e tokens no Gerenciador de Credenciais. Veja [docs/WINDOWS.md](docs/WINDOWS.md).
+- Login pelo navegador com Google e Microsoft (Outlook), sem arquivo JSON; o Samsung
+  Calendar exibe a agenda pela conta Google ou Microsoft do celular. Ver [docs/CALENDARS.md](docs/CALENDARS.md).
+- Dicas de presente: ideias sorteadas por relação e orçamento, sugestão para o dia e
+  mensagem pronta, com tratamento sugerido pelo nome (editável). Tudo offline.
 - OAuth Google com tokens no cofre do sistema, agenda dedicada e sincronização
   automática a cada 15 minutos com o aplicativo aberto, e após alterações.
 - Consulta do estado remoto, paginação, criação/edição/exclusão dos eventos do
@@ -72,7 +76,7 @@ sudo pacman -S python python-pip python-gobject gtk4 libadwaita gnome-keyring
 git clone https://github.com/luskaedivinsky/lembra.git
 cd lembra
 python -m venv --system-site-packages .venv
-.venv/bin/python -m pip install '.[google]'
+.venv/bin/python -m pip install '.[google,microsoft]'
 .venv/bin/lembra-gtk
 ```
 
@@ -116,10 +120,12 @@ lembra list
 lembra today
 lembra edit ID 'Maria Silva' 16/08
 lembra remove ID
+lembra presente ID --relacao amigo --orcamento ate150
 lembra export aniversarios.ics
 lembra backup backup.json
 lembra restore backup.json
-lembra connect-google /caminho/client_secret.json
+lembra connect-google
+lembra connect-microsoft
 lembra sync
 lembra daemon --interval 900
 lembra daemon --notify          # Windows: toast sem a janela aberta
@@ -135,7 +141,7 @@ computador suspenso. Veja [docs/AUTOMATION.md](docs/AUTOMATION.md).
 ## Desenvolver e verificar
 
 ```sh
-python -m pip install '.[google,dev]'
+python -m pip install '.[google,microsoft,dev]'
 python -m unittest discover -s tests -v
 python -m compileall -q src
 ruff check src tests
