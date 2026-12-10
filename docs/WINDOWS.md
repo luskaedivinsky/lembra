@@ -59,7 +59,7 @@ Instale o [MSYS2](https://www.msys2.org/) e abra o terminal **UCRT64**:
 pacman -Syu
 pacman -S mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-pip \
   mingw-w64-ucrt-x86_64-python-gobject mingw-w64-ucrt-x86_64-gtk4 \
-  mingw-w64-ucrt-x86_64-libadwaita git
+  mingw-w64-ucrt-x86_64-libadwaita mingw-w64-ucrt-x86_64-python-cryptography git
 git clone https://github.com/luskaedivinsky/lembra.git
 cd lembra
 python -m venv --system-site-packages .venv
@@ -67,6 +67,8 @@ python -m venv --system-site-packages .venv
 .venv/bin/python -m lembra gui
 ```
 
+O `python-cryptography` vem do MSYS2 porque o login do Google depende dele e o pip
+não encontra versão pronta para o Python do MSYS2 (tentaria compilar e falharia).
 Use o Python do MSYS2 para a interface: o de python.org não carrega o PyGObject do
 MSYS2. Se a venv criar `Scripts` em vez de `bin`, ajuste os caminhos. Os dois modos
 podem usar o mesmo perfil (`%LOCALAPPDATA%\Lembra`); a sincronização tem trava por
