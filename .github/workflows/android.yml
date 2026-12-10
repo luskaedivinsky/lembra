@@ -50,15 +50,14 @@ jobs:
           disable-animations: true
           script: |
             gradle -p android connectedDebugAndroidTest --stacktrace || (adb logcat -d -v brief python.stderr:W python.stdout:I AndroidRuntime:E TestRunner:I LembraTest:V '*:S' | tail -n 400; exit 1)
-            adb pull /sdcard/Pictures/Lembra/android-preview.png android-preview.png
-            adb pull /sdcard/Pictures/Lembra/android-gifts.png android-gifts.png
+            for n in android-preview android-gifts; do f=$(adb shell ls /sdcard/Pictures/Lembra/ | tr -d '\r' | grep "^$n" | tail -n 1); if [ -n "$f" ] && adb pull "/sdcard/Pictures/Lembra/$f" "$n.png"; then echo "captura $n ok"; else echo "::warning::captura $n não encontrada no emulador"; fi; done
       - name: Collect installable preview
         run: |
           mkdir -p android-package
           cp android/build/outputs/apk/debug/*.apk "android-package/lembra-$ANDROID_VERSION.apk"
           cp LICENSE android-package/LICENSE
           cp docs/ANDROID.md android-package/ANDROID.md
-          cp android-preview.png android-gifts.png android-package/
+          for f in android-preview.png android-gifts.png; do [ -f "$f" ] && cp "$f" android-package/ || true; done
           cd android-package
           sha256sum "lembra-$ANDROID_VERSION.apk" > SHA256SUMS
       - uses: actions/upload-artifact@v4

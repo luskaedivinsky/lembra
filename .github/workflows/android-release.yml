@@ -47,8 +47,8 @@ jobs:
           cd package
           sha256sum -c SHA256SUMS
           printf '\nBuild validado: https://github.com/%s/actions/runs/%s\n' "$GH_REPO" "$RUN_ID" >> release-notes.md
-          assets=("lembra-$version.apk" SHA256SUMS ANDROID.md LICENSE android-preview.png)
-          if [ -f android-gifts.png ]; then assets+=(android-gifts.png); fi
+          assets=("lembra-$version.apk" SHA256SUMS ANDROID.md LICENSE)
+          for f in android-preview.png android-gifts.png; do [ -f "$f" ] && assets+=("$f"); done
           gh release create "$tag" --target "$SOURCE_SHA" --prerelease \
             --title "Lembra Android $version · prévia experimental (projeto pessoal)" \
             --notes-file release-notes.md "${assets[@]}"
