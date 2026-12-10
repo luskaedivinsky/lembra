@@ -165,10 +165,15 @@ class AndroidTest {
             compose.onNodeWithText("Sugerido pelo nome. Pode mudar.").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Trabalho").performScrollTo().performClick()
             compose.waitUntil("relação Trabalho salva", 30_000) { Backend.giftProfile(context, id).relation == "trabalho" }
+            // Faixa nova, até R$ 500.
+            compose.onNodeWithText("R$ 300 a R$ 500").performScrollTo().performClick()
+            compose.waitUntil("faixa até R$ 500 salva", 30_000) { Backend.giftProfile(context, id).budget == "ate500" }
             compose.waitForIdle()
             saveScreenshot("android-gifts.png")
-            val ideas = Backend.giftIdeas(context, id, "f", "trabalho", "ate150", false)
-            assertTrue(ideas.gifts.size >= 2)
+            val profile = Backend.giftProfile(context, id)
+            assertEquals(listOf("ate50", "ate150", "ate300", "ate500"), profile.budgets.map { it.first })
+            val ideas = Backend.giftIdeas(context, id, "f", "trabalho", "ate500", false)
+            assertEquals(4, ideas.gifts.size)
             assertTrue(ideas.message.contains("Joana"))
         } finally {
             Backend.call(context, "delete", id)

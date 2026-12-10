@@ -154,7 +154,7 @@ O resultado é a pasta `dist\Lembra`, que funciona sem o MSYS2. Para o instalado
 instale o [Inno Setup 6](https://jrsoftware.org/isinfo.php) e rode no PowerShell:
 
 ```powershell
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.1.2 packaging\windows\lembra.iss
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.1.3 packaging\windows\lembra.iss
 ```
 
 `gui --self-test` abre a janela com dados temporários, cadastra, edita, abre as

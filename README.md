@@ -7,7 +7,7 @@ e interface nativa Android em Kotlin/Compose. Você cadastra **nome e dia/mês**
 sem ano de nascimento. Os dados ficam
 no dispositivo; conectar o Google é opcional.
 
-> **Prévias para avaliação:** desktop 0.1.2 e Android 0.2.0-alpha1.
+> **Prévias para avaliação:** desktop 0.1.3 e Android 0.3.1-alpha1.
 > [Android: instalação, build e limites](docs/ANDROID.md). O APK de teste é
 > produzido pela CI após aprovação dos testes, sem publicação em lojas.
 > Não existe promessa de compatibilidade universal apenas por usar GTK4.

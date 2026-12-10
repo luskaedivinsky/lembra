@@ -1,4 +1,4 @@
-# Lembra para Android 0.3.0-alpha1
+# Lembra para Android 0.3.1-alpha1
 
 Frontend nativo **Kotlin + Jetpack Compose / Material 3**, com **Python 3.15**
 embutido por Chaquopy. A mudança de interface Android foi aprovada pelo autor.
@@ -10,8 +10,8 @@ pacote `src/lembra` fornece regras, SQLite, ICS e backup para ambas as interface
 Android 8.0 (API 26) ou superior, **64 bits**: ARM64 e x86_64. Sem suporte a aparelhos
 de 32 bits. Interface em português e tema claro/escuro conforme o sistema.
 
-Baixe a versão publicada em [Releases do Android](https://github.com/luskaedivinsky/lembra/releases/tag/android-v0.3.0-alpha1).
-O arquivo `lembra-0.3.0-alpha1.apk` é o instalador; o código-fonte ZIP não é instalável.
+Baixe a versão publicada em [Releases do Android](https://github.com/luskaedivinsky/lembra/releases/tag/android-v0.3.1-alpha1).
+O arquivo `lembra-0.3.1-alpha1.apk` é o instalador; o código-fonte ZIP não é instalável.
 
 O fluxo [Android no GitHub Actions](https://github.com/luskaedivinsky/lembra/actions/workflows/android.yml)
 compila, executa testes no emulador Android 15 e, **somente se passarem**, publica o
@@ -30,7 +30,7 @@ Não há chave privada no repositório.
 1. Toque em **+ Aniversário** e informe nome, dia e mês.
 2. Toque na pessoa para editar ou excluir. 29/02 vira 28/02 nos anos comuns.
 3. Toque no **presente** ao lado de uma pessoa para ver ideias: escolha o tratamento
-   (sugerido pelo nome, pode mudar), a relação e quanto quer gastar, e toque em
+   (sugerido pelo nome, pode mudar), a relação e quanto quer gastar (quatro faixas, até R$ 500), e toque em
    **Sortear outras ideias** à vontade. A mensagem pronta pode ser copiada ou
    enviada pelo **Compartilhar** (WhatsApp, SMS, e-mail). Tudo é gerado no aparelho,
    sem internet, pelo mesmo núcleo Python do desktop.

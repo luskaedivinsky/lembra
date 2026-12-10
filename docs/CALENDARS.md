@@ -8,7 +8,7 @@ Não é preciso baixar nem escolher arquivo JSON.
 | Conta | O que acontece | Onde os lembretes aparecem |
 |---|---|---|
 | Google | Agenda própria no Google Agenda, permissão só para agendas criadas pelo app | Google Agenda, celular Android, Samsung Calendar |
-| Microsoft (Outlook.com, Hotmail, Microsoft 365) | Agenda própria no Outlook pela Microsoft Graph. **Ainda sem cadastro nos executáveis da 0.1.2:** o botão aparece desativado até o app ser registrado no Microsoft Entra | Outlook, Windows, celular, Samsung Calendar |
+| Microsoft (Outlook.com, Hotmail, Microsoft 365) | Agenda própria no Outlook pela Microsoft Graph. **Ainda sem cadastro nos executáveis da 0.1.3:** o botão aparece desativado até o app ser registrado no Microsoft Entra | Outlook, Windows, celular, Samsung Calendar |
 
 Dá para conectar as duas ao mesmo tempo. Pelo terminal: `lembra connect-google`,
 `lembra connect-microsoft`, `lembra sync` e `lembra disconnect google|microsoft`.

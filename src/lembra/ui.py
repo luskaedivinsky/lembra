@@ -251,18 +251,41 @@ class Application(Adw.Application):
         toolbar.add_top_bar(header)
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_top=18,
                        margin_bottom=18, margin_start=12, margin_end=12)
-        choices = Adw.PreferencesGroup(title="Para quem")
-        combos = {}
+        self._chip_style()
+        chosen = {key: profile[key] for key in ("gender", "relation", "budget")}
+        chips = {}
+        hint = Gtk.Label(label="Sugerido pelo nome. Pode mudar.", xalign=0,
+                         visible=profile["suggested"])
+        hint.add_css_class("dim-label")
+        hint.add_css_class("caption")
         for key, title, options in [("gender", "Tratamento", gifts.GENDERS),
                                     ("relation", "Relação", gifts.RELATIONS),
                                     ("budget", "Quanto gastar", gifts.BUDGETS)]:
-            combo = Adw.ComboRow(title=title, model=Gtk.StringList.new(list(options.values())))
-            combo.set_selected(list(options).index(profile[key]))
-            combos[key] = (combo, list(options))
-            choices.add(combo)
-        if profile["suggested"]:
-            combos["gender"][0].set_subtitle("Sugerido pelo nome. Pode mudar.")
-        body.append(choices)
+            section = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            heading = Gtk.Label(label=title, xalign=0)
+            heading.add_css_class("heading")
+            section.append(heading)
+            # Botões sempre à vista, como os chips do Android: um toque troca a escolha.
+            if hasattr(Adw, "WrapBox"):  # libadwaita 1.7+: quebra a linha como texto
+                flow = Adw.WrapBox(child_spacing=8, line_spacing=8)
+            else:
+                flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=8,
+                                   row_spacing=8, max_children_per_line=6)
+            group = None
+            chips[key] = {}
+            for value, label in options.items():
+                button = Gtk.ToggleButton(label=label, active=value == chosen[key],
+                                          halign=Gtk.Align.START)
+                button.add_css_class("lembra-chip")
+                if group:
+                    button.set_group(group)
+                group = group or button
+                flow.append(button)
+                chips[key][value] = button
+            section.append(flow)
+            if key == "gender":
+                section.append(hint)
+            body.append(section)
         ideas = Adw.PreferencesGroup(title="Presentes")
         moment = Adw.PreferencesGroup(title="Para tornar o dia especial")
         message = Adw.PreferencesGroup(title="Mensagem")
@@ -275,19 +298,14 @@ class Application(Adw.Application):
         frame.add_css_class("boxed-list")
         frame.append(message_label)
         message.add(frame)
-        copy = Gtk.Button(icon_name="edit-copy-symbolic", tooltip_text="Copiar mensagem",
-                          valign=Gtk.Align.CENTER)
+        copy = Gtk.Button(label="Copiar", tooltip_text="Copiar mensagem", valign=Gtk.Align.CENTER)
         copy.add_css_class("flat")
         message.set_header_suffix(copy)
-
-        def current():
-            return {key: options[combo.get_selected()] for key, (combo, options) in combos.items()}
 
         def shuffle(*_):
             for group, row in rows:
                 group.remove(row)
             rows.clear()
-            chosen = current()
             result = gifts.suggest(person, chosen["gender"], chosen["relation"], chosen["budget"])
             for idea, group in [*((i, ideas) for i in result["gifts"]), (result["moment"], moment)]:
                 row = Adw.ActionRow(title=GLib.markup_escape_text(idea.title),
@@ -298,15 +316,22 @@ class Application(Adw.Application):
             message_label.set_label(result["message"])
             window.ideas = [row for _group, row in rows]
 
-        def changed(*_):
-            chosen = current()
+        def changed(button, key, value):
+            if not button.get_active() or chosen[key] == value:
+                return
+            chosen[key] = value
             gifts.save_profile(self.store, person, chosen["gender"], chosen["relation"],
                                chosen["budget"])
-            combos["gender"][0].set_subtitle("")
+            hint.set_visible(False)
             shuffle()
 
-        for combo, _options in combos.values():
-            combo.connect("notify::selected", changed)
+        for key, buttons in chips.items():
+            for value, button in buttons.items():
+                button.connect("toggled", changed, key, value)
+
+        def choose(key, value):
+            chips[key][value].set_active(True)
+
         copy.connect("clicked", lambda *_: (self.window.get_clipboard().set(message_label.get_label()),
                                             self.toast("Mensagem copiada")))
         again = Gtk.Button(label="Sortear outras ideias", halign=Gtk.Align.CENTER)
@@ -324,9 +349,28 @@ class Application(Adw.Application):
         toolbar.set_content(Gtk.ScrolledWindow(child=clamp, hscrollbar_policy=Gtk.PolicyType.NEVER))
         window.set_content(toolbar)
         window.shuffle = shuffle
+        window.choose = choose
         self.gift_window = window
         window.present()
         return window
+
+    def _chip_style(self):
+        if getattr(self, "_chips_styled", False):
+            return
+        css = Gtk.CssProvider()
+        rules = (
+            ".lembra-chip { border-radius: 999px; padding: 4px 14px; min-height: 0;"
+            " background: none; box-shadow: inset 0 0 0 1px alpha(currentColor, 0.25); }"
+            ".lembra-chip:hover { background-color: alpha(currentColor, 0.06); }"
+            ".lembra-chip:checked { background-color: alpha(@accent_bg_color, 0.18);"
+            " color: @accent_color; box-shadow: inset 0 0 0 1px alpha(@accent_bg_color, 0.45); }")
+        if hasattr(css, "load_from_string"):  # GTK 4.12+
+            css.load_from_string(rules)
+        else:
+            css.load_from_data(rules, -1)
+        Gtk.StyleContext.add_provider_for_display(self.window.get_display(), css,
+                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self._chips_styled = True
 
     def choose_file(self, title, save, callback, filename=None):
         dialog = Gtk.FileChooserNative(title=title, transient_for=self.window,
@@ -524,9 +568,16 @@ def self_test(app):
             app.search.set_text("editada")
             app.refresh()
             assert len(app.rows) == 1, "busca não encontrou"
-            gift = app.gift_ideas(app.store.all()[0])
-            assert len(gift.ideas) >= 3, "dicas de presente vazias"
+            person = app.store.all()[0]
+            gift = app.gift_ideas(person)
+            assert len(gift.ideas) >= 5, "dicas de presente vazias"
             gift.shuffle()
+            gift.choose("budget", "ate500")
+            gift.choose("relation", "trabalho")
+            from .gifts import load_profile
+            saved = load_profile(app.store, person)
+            assert (saved["budget"], saved["relation"]) == ("ate500", "trabalho"), "escolha não salva"
+            assert len(gift.ideas) >= 5, "dicas da faixa até R$ 500 vazias"
             gift.close()
             app.settings()
             assert app.settings_window is not None, "configurações não abriram"

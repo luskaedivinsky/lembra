@@ -134,7 +134,8 @@ def main(argv=None):
     gift.add_argument("id")
     gift.add_argument("--genero", choices=["f", "m", "nenhum"], help="Corrige a sugestão pelo nome")
     gift.add_argument("--relacao", choices=["familia", "amigo", "par", "trabalho"])
-    gift.add_argument("--orcamento", choices=["ate50", "ate150", "mais150"])
+    gift.add_argument("--orcamento", choices=["ate50", "ate150", "ate300", "ate500"],
+                      help="Até R$ 50, R$ 50 a 150, R$ 150 a 300 ou R$ 300 a 500")
     autostart = commands.add_parser("autostart", help="Windows: iniciar lembretes ao entrar na conta")
     autostart.add_argument("action", choices=["enable", "disable", "status"])
     commands.add_parser("notify-test", help="Windows: exibir uma notificação de teste")

@@ -38,6 +38,12 @@
     <display_length compare="ge">360</display_length>
   </requires>
   <releases>
+    <release version="0.1.3" date="2026-12-10" type="development">
+      <description>
+        <p>Dicas de presente com escolhas sempre à vista (tratamento, relação e quanto
+        gastar), novas faixas até R$ 500 e mais ideias. Projeto pessoal e experimental.</p>
+      </description>
+    </release>
     <release version="0.1.2" date="2026-12-10" type="development">
       <description>
         <p>Login pelo navegador com Google e Microsoft, sem arquivo JSON, e dicas de

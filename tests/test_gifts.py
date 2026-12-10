@@ -38,7 +38,10 @@ class SuggestionTests(unittest.TestCase):
             for relation in gifts.RELATIONS:
                 for budget in gifts.BUDGETS:
                     result = gifts.suggest(self.ana, gender, relation, budget, random.Random(1))
-                    self.assertGreaterEqual(len(result["gifts"]), 2, (gender, relation, budget))
+                    pool = [i for i in gifts.GIFTS if i.fits(gender, budget, relation)]
+                    # Quatro por rodada e variedade para sortear de novo.
+                    self.assertGreaterEqual(len(pool), 8, (gender, relation, budget))
+                    self.assertEqual(len(result["gifts"]), 4, (gender, relation, budget))
                     for idea in result["gifts"]:
                         self.assertTrue(idea.fits(gender, budget, relation))
                     self.assertTrue(result["moment"].fits(gender, "ate50", relation))
@@ -66,8 +69,28 @@ class SuggestionTests(unittest.TestCase):
     def test_work_relation_avoids_intimate_gifts(self):
         intimate = {"Passeio ou dia de spa", "Relógio ou smartwatch", "Perfume"}
         for seed in range(40):
-            result = gifts.suggest(self.ana, "f", "trabalho", "mais150", random.Random(seed))
-            self.assertFalse(intimate & {i.title for i in result["gifts"]})
+            for budget in ("ate300", "ate500"):
+                result = gifts.suggest(self.ana, "f", "trabalho", budget, random.Random(seed))
+                self.assertFalse(intimate & {i.title for i in result["gifts"]})
+
+    def test_budgets_go_up_to_500(self):
+        self.assertEqual(list(gifts.BUDGETS), ["ate50", "ate150", "ate300", "ate500"])
+        self.assertEqual(gifts.BUDGETS["ate500"], "R$ 300 a R$ 500")
+        top = {i.title for i in gifts.GIFTS if "ate500" in i.budgets}
+        self.assertGreaterEqual(len(top), 20)
+
+    def test_unknown_treatment_only_gets_neutral_items(self):
+        for seed in range(40):
+            result = gifts.suggest(self.ana, "", "par", "ate500", random.Random(seed))
+            for idea in [*result["gifts"], result["moment"]]:
+                self.assertEqual(idea.genders, "fm", idea.title)
+
+    def test_old_budget_from_previous_version_still_works(self):
+        self.store.set("gift_profile:" + self.ana.id,
+                       {"gender": "f", "relation": "amigo", "budget": "mais150"})
+        self.assertEqual(gifts.load_profile(self.store, self.ana)["budget"], "ate300")
+        result = gifts.suggest(self.ana, "f", "amigo", "mais150", random.Random(2))
+        self.assertTrue(all(i.fits("f", "ate300", "amigo") for i in result["gifts"]))
 
     def test_profile_defaults_to_guess_then_persists_choice(self):
         profile = gifts.load_profile(self.store, self.ana)
