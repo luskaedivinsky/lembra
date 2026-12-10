@@ -258,7 +258,7 @@ private fun PersonEditor(person: Person?, onDismiss: () -> Unit,
     var month by rememberSaveable { mutableStateOf(person?.month?.toString() ?: "") }
     var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(if (person == null) "Novo aniversário" else "Editar aniversário") },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(value = name, onValueChange = { name = it.take(200) }, label = { Text("Nome") }, singleLine = true)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(value = day, onValueChange = { day = it.filter(Char::isDigit).take(2) },
