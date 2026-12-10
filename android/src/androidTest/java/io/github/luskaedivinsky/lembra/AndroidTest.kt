@@ -20,7 +20,7 @@ import org.junit.FixMethodOrder
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runners.MethodSorters
-import java.io.File
+import android.provider.MediaStore
 import java.time.LocalDate
 import java.util.UUID
 
@@ -152,8 +152,15 @@ class AndroidTest {
         }
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.uiAutomation.takeScreenshot().useBitmap { bitmap ->
-            File(context.getExternalFilesDir(null), "android-preview.png").outputStream().use {
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+            // Shared media survives AGP uninstalling the app after instrumentation.
+            val uri = requireNotNull(context.contentResolver.insert(
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, "android-preview.png")
+                    put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Lembra")
+                }))
+            requireNotNull(context.contentResolver.openOutputStream(uri)).use {
+                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
             }
         }
     }
