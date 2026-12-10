@@ -32,7 +32,11 @@ escopo e um vídeo mostrando o login e a agenda criada. Costuma levar alguns dia
 ## Microsoft Entra
 
 1. Em <https://entra.microsoft.com>, abra **Registros de aplicativo → Novo registro**.
-   Se a sua conta pessoal ainda não tiver um diretório, o portal orienta a criar um.
+   Uma conta pessoal (Outlook, Hotmail) sem diretório próprio cai no locatário genérico
+   "Microsoft Services" e recebe o erro "a conta de usuário selecionada não existe no
+   locatário". Para ter um diretório é preciso uma assinatura do Azure (a avaliação
+   gratuita pede cartão para confirmar identidade) ou uma conta Microsoft 365 de
+   empresa ou escola que você administre.
 2. Nome **Lembra**. Tipos de conta: **contas em qualquer diretório organizacional e
    contas Microsoft pessoais**.
 3. URI de redirecionamento: plataforma **Cliente público/nativo (móvel e desktop)**,
