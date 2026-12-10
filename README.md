@@ -2,13 +2,15 @@
 
 **Um nome. Uma data. Um carinho.**
 
-Aplicativo livre de aniversários, com backend Python e interface nativa GTK4 +
-libadwaita. Você cadastra **nome e dia/mês**, sem ano de nascimento. Os dados ficam
+Aplicativo livre de aniversários, com backend Python, GTK4 + libadwaita no desktop
+e interface nativa Android em Kotlin/Compose. Você cadastra **nome e dia/mês**,
+sem ano de nascimento. Os dados ficam
 no dispositivo; conectar o Google é opcional.
 
-> **0.1.0 — versão inicial para avaliação.** Código-fonte disponível, sem
-> instaladores assinados. Android ainda não tem APK do Lembra. Não existe promessa
-> de compatibilidade universal apenas por usar GTK4. Veja a matriz abaixo.
+> **Prévias para avaliação:** desktop 0.1.0 e Android 0.2.0-alpha1.
+> [Android: instalação, build e limites](docs/ANDROID.md). O APK de teste é
+> produzido pela CI após aprovação dos testes, sem publicação em lojas.
+> Não existe promessa de compatibilidade universal apenas por usar GTK4.
 
 ## O que já está implementado
 
@@ -34,12 +36,13 @@ no dispositivo; conectar o Google é opcional.
 | Windows | Código-fonte no MSYS2 UCRT64 | Núcleo em CI; GUI/notificações não certificadas |
 | macOS | Código-fonte com Homebrew | Núcleo em CI; GUI/notificações não certificadas |
 | FreeBSD | Ports/pkg com GTK4, libadwaita e PyGObject | Não validado em máquina FreeBSD |
-| Android | Google Agenda / Samsung Calendar recebe os eventos sincronizados | Sem aplicativo nativo/APK nesta versão |
+| Android 8+ (64 bits) | Kotlin/Compose + Python embarcado; Calendar Provider e WorkManager | CI em emulador Android 15; aparelhos físicos ainda precisam de teste |
 
-GTK possui backend Android, mas empacotar CPython, introspecção, PyGObject,
-libadwaita, OAuth e notificações móveis é trabalho adicional. Um frontend GTK
-adaptável não equivale a uma distribuição Android pronta. O plano está em
-[docs/ANDROID.md](docs/ANDROID.md).
+No Android, adotamos interface nativa com autorização do autor, mantendo Python
+compartilhado e GTK4 no desktop. O Android usa as contas de calendário do aparelho;
+o desktop conecta diretamente à API Google. Os bancos de dispositivos diferentes
+não são sincronizados entre si; backups JSON permitem transferir os cadastros.
+Veja [docs/ANDROID.md](docs/ANDROID.md).
 
 **Python:** o projeto aceita 3.12 ou superior para acompanhar as versões empacotadas
 pelas distribuições. A versão estável mais recente consultada em 09/12/2026 é
@@ -66,7 +69,7 @@ Instalação por sistema: [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Google, Samsung e Microsoft
 
-Siga [docs/CALENDARS.md](docs/CALENDARS.md) para criar seu cliente OAuth de desktop,
+**No desktop**, siga [docs/CALENDARS.md](docs/CALENDARS.md) para criar seu cliente OAuth,
 habilitar a Calendar API e selecionar o JSON em **Conexões e dados → Conectar**.
 Não coloque credenciais no repositório. Cada desenvolvedor usa seu próprio cliente
 OAuth; esta versão não distribui uma identidade OAuth pública verificada.
@@ -86,8 +89,8 @@ Outros compromissos não são importados, modificados ou excluídos.
   controlado pelo Outlook. Não há integração direta Microsoft Graph nesta versão.
 - **Apple Calendar:** importe ICS ou use a conta Google no cliente.
 
-Sem conectar o Google, o aplicativo funciona offline. Com ele fechado, notificações
-locais não são entregues. Depois da sincronização, o Google pode lembrar no celular
+Sem conectar o Google, o aplicativo funciona offline. No desktop, com a interface
+fechada, notificações locais não são entregues. Depois da sincronização, o Google pode lembrar no celular
 sem que o Lembra permaneça aberto.
 
 ## Terminal e automação
@@ -125,7 +128,9 @@ A CI testa regras de datas, persistência, ICS, deduplicação dos lembretes e o
 adaptador Google com transporte simulado. Um teste de abertura GTK roda em Xvfb.
 O teste inclui container Arch Linux com os pacotes atuais da distribuição.
 Esses testes **não** validam OAuth com uma conta real, entrega de notificações em
-todos os sistemas, nem um APK. O usuário precisa conceder OAuth no seu dispositivo.
+todos os sistemas. O usuário precisa conceder OAuth no desktop. O fluxo Android
+separado compila o APK e executa testes instrumentados; consulte a execução para
+confirmar o resultado. Contas reais e aparelhos físicos precisam de validação.
 
 ## Liberdade e contribuição
 

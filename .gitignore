@@ -13,4 +13,10 @@ token*.json
 *.sqlite*
 *.db
 *.ics
+.gradle/
+local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
 
