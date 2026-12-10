@@ -1,4 +1,7 @@
 {
-  "google": {"client_id": "", "client_secret": ""},
+  "google": {
+    "client_id": "412975955110-8f6ojmrsavqjb1rdav3jp27uf24ss04r.apps.googleusercontent.com",
+    "client_secret": ""
+  },
   "microsoft": {"client_id": ""}
 }

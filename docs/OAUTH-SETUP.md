@@ -5,9 +5,10 @@ Microsoft. O cadastro é feito uma vez, por quem responde pelo Lembra perante es
 empresas: o nome e o e-mail de contato dessa pessoa aparecem na tela de autorização,
 ela mantém a lista de usuários de teste do Google e pede as verificações.
 
-Os IDs gerados são públicos por natureza (apps de computador não guardam segredos).
-Mesmo assim, eles ficam nas variáveis do repositório, e não no código, para que cada
-fork use o próprio cadastro. Os nomes dos menus nos consoles mudam com o tempo;
+Os IDs gerados são públicos por natureza (apps de computador não guardam segredos)
+e ficam em `src/lembra/data/oauth-clients.json`. Um fork pode trocá-los pelas
+variáveis do repositório abaixo, que só valem se tiverem formato válido. A chave do
+Google fica apenas no segredo do repositório. Os nomes dos menus nos consoles mudam com o tempo;
 procure pelo item equivalente se algum não bater.
 
 ## Google Cloud
@@ -56,10 +57,10 @@ No GitHub: **Settings → Secrets and variables → Actions**.
 
 | Tipo | Nome | Valor |
 |---|---|---|
-| Variable | `LEMBRA_GOOGLE_CLIENT_ID` | ID do cliente Google |
+| Variable (opcional) | `LEMBRA_GOOGLE_CLIENT_ID` | ID do cliente Google, se diferente do arquivo |
 | Secret | `LEMBRA_GOOGLE_CLIENT_SECRET` | chave secreta do cliente Google |
-| Variable | `LEMBRA_MICROSOFT_CLIENT_ID` | ID do aplicativo Microsoft |
+| Variable (opcional) | `LEMBRA_MICROSOFT_CLIENT_ID` | ID do aplicativo Microsoft, se diferente do arquivo |
 
-O workflow **Executáveis** grava esses valores em `src/lembra/data/oauth-clients.json`
+O workflow **Executáveis** completa `src/lembra/data/oauth-clients.json` com esses valores
 antes de gerar o instalador e o Flatpak, e o resumo da execução mostra se cada login
 ficou ligado. Para rodar pelo código-fonte, exporte as mesmas variáveis no terminal.
