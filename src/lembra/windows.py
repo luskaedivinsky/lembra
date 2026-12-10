@@ -126,9 +126,15 @@ def background_python(executable=None):
     return candidate if candidate.exists() else current
 
 
-def autostart_command(db_path, executable=None):
-    args = [str(background_python(executable)), "-m", "lembra", "--db", str(db_path),
-            "daemon", "--notify"]
+def autostart_command(db_path, executable=None, frozen=None):
+    if frozen is None:
+        frozen = getattr(sys, "frozen", False)
+    if frozen:
+        # Executável empacotado (Lembra.exe): já é um app de janela, sem console.
+        args = [str(executable or sys.executable), "--db", str(db_path), "daemon", "--notify"]
+    else:
+        args = [str(background_python(executable)), "-m", "lembra", "--db", str(db_path),
+                "daemon", "--notify"]
     return subprocess.list2cmdline(args)
 
 

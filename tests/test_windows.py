@@ -180,6 +180,13 @@ class AutostartTests(unittest.TestCase):
         self.assertNotIn(windows.AUMID_KEY, reg.keys)
         self.assertFalse(windows.disable_autostart(reg=reg))
 
+    def test_packaged_executable_runs_itself_in_background(self):
+        exe = Path(self.temp.name) / "Lembra App" / "Lembra.exe"
+        command = windows.autostart_command(Path("C:/dados/b.sqlite3"), exe, frozen=True)
+        self.assertTrue(command.startswith('"' + str(exe) + '" --db '))
+        self.assertNotIn(" -m lembra", command)
+        self.assertTrue(command.endswith("daemon --notify"))
+
     def test_falls_back_to_python_when_pythonw_is_missing(self):
         (self.root / "pythonw.exe").unlink()
         self.assertEqual(windows.background_python(self.root / "python.exe"),

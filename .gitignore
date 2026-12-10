@@ -20,3 +20,6 @@ local.properties
 *.keystore
 *.jks
 
+build-flatpak/
+.flatpak-builder/
+repo/

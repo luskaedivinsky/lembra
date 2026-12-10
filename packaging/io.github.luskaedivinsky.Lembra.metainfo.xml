@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<component type="desktop-application">
+  <id>io.github.luskaedivinsky.Lembra</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>Lembra</name>
+  <summary>Aniversários de quem importa, sem depender da nuvem</summary>
+  <developer id="io.github.luskaedivinsky">
+    <name>Lucas Eduardo e colaboradores</name>
+  </developer>
+  <description>
+    <p>
+      Cadastre o nome e o dia/mês de cada aniversário, sem ano de nascimento.
+      Os dados ficam no computador. Conectar o Google Agenda é opcional e leva os
+      lembretes para o celular.
+    </p>
+    <ul>
+      <li>Lista por próximo aniversário, com busca e edição</li>
+      <li>Notificação no dia do aniversário</li>
+      <li>Agenda própria no Google, exportação ICS e backup portável</li>
+      <li>29 de fevereiro lembrado em 28 de fevereiro nos anos comuns</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.luskaedivinsky.Lembra.desktop</launchable>
+  <url type="homepage">https://github.com/luskaedivinsky/lembra</url>
+  <url type="bugtracker">https://github.com/luskaedivinsky/lembra/issues</url>
+  <categories>
+    <category>Office</category>
+    <category>Calendar</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <releases>
+    <release version="0.1.0" date="2026-12-10">
+      <description>
+        <p>Primeira versão empacotada: Flatpak no Linux e instalador no Windows.</p>
+      </description>
+    </release>
+  </releases>
+</component>

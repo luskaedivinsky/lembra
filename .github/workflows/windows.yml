@@ -156,19 +156,3 @@ jobs:
       - name: Notificação visível pelo comando do usuário
         run: python -m lembra notify-test
 
-  release:
-    name: Publicar pacotes (tags v*)
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [core, gtk]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: lembra-python-dist
-          path: dist
-      - name: Criar rascunho de release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft --title "Lembra $GITHUB_REF_NAME" --notes "Pacotes Python validados no Windows. Revise antes de publicar."

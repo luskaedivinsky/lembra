@@ -1,0 +1,190 @@
+name: Executáveis
+# Gera e testa os pacotes que abrem a janela GTK4/libadwaita sem terminal:
+# - Windows: Lembra.exe (PyInstaller sobre MSYS2 UCRT64), instalador por usuário e zip portátil;
+# - Linux: Flatpak com runtime GNOME (x86_64 e aarch64).
+# Em tags v*, junta tudo num rascunho de release para revisão.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: packaging-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows · instalador e portátil (x64)
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-python-pip
+            mingw-w64-ucrt-x86_64-python-gobject
+            mingw-w64-ucrt-x86_64-gtk4
+            mingw-w64-ucrt-x86_64-libadwaita
+            mingw-w64-ucrt-x86_64-python-cryptography
+            mingw-w64-ucrt-x86_64-pyinstaller
+            mingw-w64-ucrt-x86_64-pyinstaller-hooks-contrib
+      - name: Ambiente Python
+        run: |
+          python -m venv --system-site-packages .venv
+          if [ -x .venv/bin/python.exe ]; then PY=.venv/bin/python.exe; else PY=.venv/Scripts/python.exe; fi
+          echo "PY=$PY" >> "$GITHUB_ENV"
+          "$PY" -m pip install '.[google]'
+          "$PY" -m PyInstaller --version
+          VERSION=$("$PY" -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Gerar Lembra.exe
+        run: '"$PY" -m PyInstaller --noconfirm --clean --distpath dist --workpath build/pyinstaller packaging/windows/lembra.spec'
+      - name: Abrir a janela empacotada fora do MSYS2
+        shell: pwsh
+        env:
+          LEMBRA_TOAST_DRYRUN: '1'
+        run: |
+          $exe = Resolve-Path dist\Lembra\Lembra.exe
+          $p = Start-Process -FilePath $exe -ArgumentList 'gui', '--self-test' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Autoteste da janela falhou (código $($p.ExitCode))" }
+          $db = Join-Path $env:RUNNER_TEMP 'exe.sqlite3'
+          $backup = Join-Path $env:RUNNER_TEMP 'exe-backup.json'
+          Start-Process -FilePath $exe -ArgumentList '--db', $db, 'add', 'Conceição', '01/01' -Wait
+          Start-Process -FilePath $exe -ArgumentList '--db', $db, 'backup', $backup -Wait
+          if (-not (Select-String -Path $backup -Pattern 'Conceição' -Encoding utf8)) { throw 'CLI do executável não gravou o cadastro' }
+          "Tamanho da pasta: {0:N0} MB" -f ((Get-ChildItem dist\Lembra -Recurse | Measure-Object Length -Sum).Sum / 1MB) | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+      - name: Gerar instalador (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = (Get-Command iscc.exe -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress | Out-Null
+            $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          }
+          & $iscc "/DAppVersion=$env:VERSION" packaging\windows\lembra.iss
+          if ($LASTEXITCODE) { throw 'Inno Setup falhou' }
+      - name: Instalar, abrir e desinstalar
+        shell: pwsh
+        env:
+          LEMBRA_TOAST_DRYRUN: '1'
+        run: |
+          $setup = (Get-ChildItem dist\Lembra-*-setup.exe).FullName
+          Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=autostart', "/LOG=$env:RUNNER_TEMP\install.log" -Wait
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\Lembra'
+          $exe = Join-Path $app 'Lembra.exe'
+          if (-not (Test-Path $exe)) { Get-Content "$env:RUNNER_TEMP\install.log"; throw 'Lembra.exe não instalado' }
+          $lnk = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Lembra.lnk'
+          if (-not (Test-Path $lnk)) { throw 'Atalho do Menu Iniciar ausente' }
+          $run = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).Lembra
+          if ($run -notmatch 'Lembra\.exe"? --db .* daemon --notify$') { throw "Início automático inesperado: $run" }
+          $p = Start-Process -FilePath $exe -ArgumentList 'gui', '--self-test' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Autoteste do app instalado falhou ($($p.ExitCode))" }
+          Start-Process (Join-Path $app 'unins000.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait
+          foreach ($i in 1..60) { if (-not (Test-Path $exe)) { break }; Start-Sleep 1 }
+          if (Test-Path $exe) { throw 'Desinstalação não removeu o app' }
+          $run = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).Lembra
+          if ($run) { throw 'Desinstalação deixou o início automático' }
+      - name: Versão portátil
+        shell: pwsh
+        run: Compress-Archive -Path dist\Lembra -DestinationPath "dist\Lembra-$env:VERSION-windows-x64-portable.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lembra-windows
+          path: |
+            dist/Lembra-*-setup.exe
+            dist/Lembra-*-portable.zip
+          retention-days: 14
+
+  flatpak:
+    name: Linux · Flatpak (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: x86_64, runner: ubuntu-24.04}
+          - {arch: aarch64, runner: ubuntu-24.04-arm}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      APP_ID: io.github.luskaedivinsky.Lembra
+    steps:
+      - uses: actions/checkout@v5
+      - name: Ferramentas Flatpak
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder xvfb dbus-x11 appstream desktop-file-utils
+          # bubblewrap precisa de namespaces de usuário, restritos por padrão no Ubuntu 24.04.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          echo "VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')" >> "$GITHUB_ENV"
+      - name: Validar metadados
+        run: |
+          appstreamcli validate --no-net packaging/$APP_ID.metainfo.xml
+          desktop-file-validate packaging/$APP_ID.desktop
+      - uses: actions/cache@v4
+        with:
+          path: ~/.local/share/flatpak
+          key: flatpak-runtime-${{ matrix.arch }}-${{ hashFiles('packaging/flatpak/*.yml') }}
+      - name: Construir e instalar
+        run: |
+          flatpak-builder --user --install-deps-from=flathub --force-clean --disable-rofiles-fuse \
+            --repo=repo --install build-flatpak packaging/flatpak/$APP_ID.yml
+      - name: Abrir a janela dentro do Flatpak
+        run: dbus-run-session -- xvfb-run -a flatpak run --command=lembra $APP_ID gui --self-test
+      - name: Gerar pacote .flatpak
+        run: |
+          mkdir -p dist
+          flatpak build-bundle repo "dist/Lembra-$VERSION-linux-${{ matrix.arch }}.flatpak" $APP_ID \
+            --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
+          ls -lh dist | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lembra-flatpak-${{ matrix.arch }}
+          path: dist/*.flatpak
+          retention-days: 14
+
+  python:
+    name: Pacote Python (wheel e sdist)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.15'
+      - run: python -m pip install build && python -m build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lembra-python
+          path: dist/
+          retention-days: 14
+
+  release:
+    name: Rascunho de release (tags v*)
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, flatpak, python]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: lembra-*
+          path: dist
+          merge-multiple: true
+      - name: Criar rascunho com instalador, portátil, Flatpak e wheel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -lh dist
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft \
+            --title "Lembra $GITHUB_REF_NAME" \
+            --notes "Windows: instalador e versão portátil. Linux: Flatpak x86_64 e aarch64. Executáveis sem assinatura de código; revise antes de publicar."

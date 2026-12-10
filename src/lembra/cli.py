@@ -113,7 +113,9 @@ def main(argv=None):
     remove.add_argument("id")
     for command in ("export", "backup", "restore"):
         commands.add_parser(command).add_argument("path", type=Path)
-    commands.add_parser("gui")
+    gui_parser = commands.add_parser("gui", help="Abrir a janela (padrão sem comando)")
+    gui_parser.add_argument("--self-test", action="store_true",
+                            help="Abrir, percorrer a janela com dados temporários e sair")
     commands.add_parser("sync")
     commands.add_parser("disconnect")
     login = commands.add_parser("connect-google")
@@ -138,7 +140,7 @@ def main(argv=None):
                 raise RuntimeError("A interface gráfica precisa de GTK4, libadwaita e PyGObject "
                                    "(no Windows, pelo MSYS2 UCRT64). Os comandos do terminal "
                                    "funcionam sem eles: lembra --help") from exc
-            gui(store)
+            gui(store, test=getattr(args, "self_test", False))
         elif args.command in ("add", "edit"):
             day, month = map(int, args.birthday.split("/"))
             if args.command == "edit":

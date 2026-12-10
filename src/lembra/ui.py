@@ -1,11 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Interface nativa GTK4/libadwaita. Rede em thread, widgets apenas no main loop."""
+import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 
 import gi
 
+from . import __version__, windows
 from .core import Birthday, upcoming
 from .ical import export_calendar
 from .reminders import deliver
@@ -14,9 +17,10 @@ from .windows import is_windows, notify_birthday
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
 APP_ID = "io.github.luskaedivinsky.Lembra"
+ICON_DIR = Path(__file__).resolve().parent / "data"
 
 
 class Application(Adw.Application):
@@ -27,6 +31,14 @@ class Application(Adw.Application):
         self.busy = False
         self.window = None
         self.selected = None
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        # Ícone empacotado junto do código: vale para pip, Flatpak e o executável do Windows.
+        display = Gdk.Display.get_default()
+        if display is not None:
+            Gtk.IconTheme.get_for_display(display).add_search_path(str(ICON_DIR))
+        Gtk.Window.set_default_icon_name(APP_ID)
 
     def do_activate(self):
         if self.window:
@@ -285,12 +297,110 @@ class Application(Adw.Application):
                lambda: self.choose_file("Backup", True, self.store.backup, "lembra-backup.json"))
         action(files, "Restaurar backup", "Mescla por identificador; substitui cadastros com o mesmo ID.", "Abrir",
                lambda: self.choose_file("Restaurar backup", False, restore))
-        info = Adw.PreferencesGroup(title="Lembra 0.1.0 · GPLv3",
+        if is_windows():
+            page.add(self.background_group())
+        info = Adw.PreferencesGroup(title=f"Lembra {__version__} · GPLv3",
             description="29/02 é lembrado em 28/02 nos anos comuns. Notificações locais exigem o app aberto e uma sessão compatível.")
         page.add(info)
+        self.settings_window = window
         window.present()
 
+    def background_group(self):
+        """Windows: liga o aviso com o app fechado sem precisar do terminal."""
+        group = Adw.PreferencesGroup(title="Avisos no Windows",
+            description="Notificações nativas do Windows, também com a janela fechada.")
+        switch = Adw.SwitchRow(title="Avisar com o Lembra fechado",
+            subtitle="Inicia em segundo plano quando você entra no Windows. Não precisa de administrador.")
+        switch.set_active(bool(windows.autostart_status()))
 
-def main(store=None):
+        def toggled(row, _param):
+            try:
+                if row.get_active():
+                    command = windows.enable_autostart(self.store.path)
+                    # Começa agora, sem esperar o próximo login.
+                    subprocess.Popen(command, close_fds=True, creationflags=(
+                        windows.CREATE_NO_WINDOW | 0x00000008 | 0x00000200))
+                    self.toast("Avisos em segundo plano ligados")
+                else:
+                    windows.disable_autostart()
+                    self.toast("Não vai mais iniciar com o Windows")
+            except Exception as exc:
+                self.toast(f"Não foi possível alterar ({type(exc).__name__})")
+        switch.connect("notify::active", toggled)
+        group.add(switch)
+        test = Adw.ActionRow(title="Testar notificação",
+            subtitle="Se nada aparecer, confira Configurações → Sistema → Notificações.")
+        button = Gtk.Button(label="Testar", valign=Gtk.Align.CENTER)
+
+        def try_toast(*_):
+            try:
+                windows.show_toast("Lembra", "Notificações do Lembra funcionando neste computador.", "teste")
+            except Exception as exc:
+                self.toast(f"O Windows recusou a notificação ({type(exc).__name__})")
+        button.connect("clicked", try_toast)
+        test.add_suffix(button)
+        group.add(test)
+        self.background_switch = switch
+        return group
+
+
+def self_test(app):
+    """Percorre a janela real: cadastro, edição, busca, configurações e ícone.
+
+    Usado pelo teste em Xvfb e pelos executáveis empacotados (lembra gui --self-test),
+    que não têm terminal para mostrar erros: o resultado sai no código de saída.
+    """
+    failures = []
+
+    def exercise():
+        try:
+            assert app.window is not None, "janela não abriu"
+            app.name_entry.set_text("Pessoa de teste")
+            app.date_entry.set_text("29/02")
+            app.save()
+            assert len(app.store.all()) == 1, "cadastro não salvo"
+            app.edit(app.store.all()[0])
+            app.name_entry.set_text("Pessoa editada")
+            app.save()
+            assert app.store.all()[0].name == "Pessoa editada", "edição não salva"
+            app.search.set_text("editada")
+            app.refresh()
+            assert len(app.rows) == 1, "busca não encontrou"
+            app.settings()
+            assert app.settings_window is not None, "configurações não abriram"
+            theme = Gtk.IconTheme.get_for_display(app.window.get_display())
+            assert theme.has_icon(APP_ID), "ícone do app não encontrado"
+            app.tick()
+        except Exception as exc:
+            failures.append(exc)
+        finally:
+            app.quit()
+        return False
+
+    GLib.timeout_add_seconds(2, exercise)
+    app.run([])
+    return failures
+
+
+def _windows_identity():
+    # Agrupa a janela com o atalho do Menu Iniciar e com os toasts do mesmo app.
+    if is_windows():
+        try:
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
+        except (AttributeError, OSError):
+            pass
+
+
+def main(store=None, test=False):
     GLib.set_application_name("Lembra")
-    Application(store or Store()).run([])
+    _windows_identity()
+    if not test:
+        Application(store or Store()).run([])
+        return
+    import tempfile
+    with tempfile.TemporaryDirectory() as directory:
+        failures = self_test(Application(Store(Path(directory) / "self-test.sqlite3")))
+    for failure in failures:
+        print(f"Autoteste falhou: {type(failure).__name__}: {failure}", file=sys.stderr)
+    raise SystemExit(1 if failures else 0)

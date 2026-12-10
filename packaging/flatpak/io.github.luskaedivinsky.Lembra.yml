@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Build local:
+#   flatpak-builder --user --install-deps-from=flathub --force-clean --install \
+#     build-flatpak packaging/flatpak/io.github.luskaedivinsky.Lembra.yml
+app-id: io.github.luskaedivinsky.Lembra
+runtime: org.gnome.Platform
+runtime-version: '50'
+sdk: org.gnome.Sdk
+command: lembra-gtk
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Google Agenda e o retorno do login OAuth em localhost.
+  - --share=network
+  # Tokens no cofre da sessão (Secret Service: GNOME Keyring, KWallet).
+  - --talk-name=org.freedesktop.secrets
+cleanup:
+  - /share/lembra-wheels
+  - '*.pyc'
+modules:
+  - python-deps.json
+  - name: lembra
+    buildsystem: simple
+    build-commands:
+      - pip3 install --no-index --find-links=${FLATPAK_DEST}/share/lembra-wheels --no-deps --prefix=${FLATPAK_DEST} .
+      - install -Dm644 packaging/io.github.luskaedivinsky.Lembra.desktop ${FLATPAK_DEST}/share/applications/${FLATPAK_ID}.desktop
+      - install -Dm644 src/lembra/data/io.github.luskaedivinsky.Lembra.svg ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps/${FLATPAK_ID}.svg
+      - install -Dm644 packaging/io.github.luskaedivinsky.Lembra.metainfo.xml ${FLATPAK_DEST}/share/metainfo/${FLATPAK_ID}.metainfo.xml
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - .venv
+          - build-flatpak
+          - .flatpak-builder
+          - dist
+          - android
