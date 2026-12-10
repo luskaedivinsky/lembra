@@ -118,7 +118,8 @@ jobs:
       - name: Instalar em venv com pacotes do sistema
         run: |
           python -m venv --system-site-packages .venv
-          PY=$(ls .venv/bin/python.exe .venv/Scripts/python.exe 2>/dev/null | head -n1)
+          # O layout da venv varia entre versões do MSYS2 (bin ou Scripts).
+          if [ -x .venv/bin/python.exe ]; then PY=.venv/bin/python.exe; else PY=.venv/Scripts/python.exe; fi
           echo "PY=$PY" >> "$GITHUB_ENV"
           "$PY" -m pip install '.[google]'
       - name: Testes do núcleo no Python do MSYS2
