@@ -10,6 +10,7 @@ import android.provider.CalendarContract
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
@@ -86,6 +87,12 @@ class AndroidTest {
                 assertEquals("Aniversário de Agenda editada", it.getString(0))
                 assertEquals("FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1", it.getString(1))
             }
+            resolver.update(calendarUri, ContentValues().apply { put("maxReminders", 1) }, null, null)
+            CalendarSync.sync(context)
+            resolver.query(CalendarContract.Reminders.CONTENT_URI, arrayOf("_id"),
+                "event_id=?", arrayOf(ids.single().toString()), null)!!.use {
+                assertEquals(1, it.count)
+            }
             Backend.call(context, "delete", personId)
             CalendarSync.sync(context)
             assertTrue(eventIds().isEmpty())
@@ -111,14 +118,19 @@ class AndroidTest {
     }
 
     @Test fun dCreateBirthdayThroughNativeUI() {
-        compose.waitUntil(30_000) { Backend.people(context).none { it.name == "Pessoa interface" } }
+        compose.waitUntil(30_000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasText("Tem alguém para lembrar?")).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText("+  Aniversário").performClick()
         compose.onNodeWithText("Nome").performTextInput("Pessoa interface")
         compose.onNodeWithText("Dia", substring = false).performTextInput("15")
         compose.onNodeWithText("Mês").performTextInput("8")
         compose.onNodeWithText("Salvar", substring = false).performClick()
-        compose.waitUntil(30_000) { Backend.people(context).any { it.name == "Pessoa interface" } }
-        compose.onNodeWithText("Pessoa interface").assertIsDisplayed()
+        compose.waitUntil(30_000) {
+            Backend.people(context).any { it.name == "Pessoa interface" } &&
+                compose.onAllNodes(androidx.compose.ui.test.hasText("Pessoa interface")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Pessoa interface").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun zPreview() {
