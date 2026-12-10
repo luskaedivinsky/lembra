@@ -21,6 +21,9 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
 APP_ID = "io.github.luskaedivinsky.Lembra"
 ICON_DIR = Path(__file__).resolve().parent / "data"
+# Ícones simbólicos usados pela janela; o autoteste confere que todos são desenhados.
+ICONS = ("emblem-system-symbolic", "x-office-calendar-symbolic", "document-edit-symbolic",
+         "user-trash-symbolic")
 
 
 class Application(Adw.Application):
@@ -344,6 +347,22 @@ class Application(Adw.Application):
         return group
 
 
+def _icon_pixels(window, name):
+    theme = Gtk.IconTheme.get_for_display(window.get_display())
+    paintable = theme.lookup_icon(name, None, 32, 1, Gtk.TextDirection.NONE, 0)
+    snapshot = Gtk.Snapshot()
+    paintable.snapshot(snapshot, 32, 32)
+    node = snapshot.to_node()
+    if node is None:
+        return None
+    return window.get_renderer().render_texture(node, None).save_to_png_bytes().get_data()
+
+
+def _renders(window, name):
+    pixels = _icon_pixels(window, name)
+    return pixels is not None and pixels != _icon_pixels(window, "image-missing")
+
+
 def self_test(app):
     """Percorre a janela real: cadastro, edição, busca, configurações e ícone.
 
@@ -370,6 +389,9 @@ def self_test(app):
             assert app.settings_window is not None, "configurações não abriram"
             theme = Gtk.IconTheme.get_for_display(app.window.get_display())
             assert theme.has_icon(APP_ID), "ícone do app não encontrado"
+            # Existir no tema não basta: sem o leitor de SVG o GTK desenha "imagem faltando".
+            broken = [name for name in (APP_ID, *ICONS) if not _renders(app.window, name)]
+            assert not broken, f"ícones sem desenho: {', '.join(broken)}"
             app.tick()
         except Exception as exc:
             failures.append(exc)

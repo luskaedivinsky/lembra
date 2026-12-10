@@ -17,7 +17,8 @@ for distribution in ("keyring", "google-api-python-client", "google-auth", "goog
 a = Analysis(  # noqa: F821
     [os.path.join(HERE, "lembra_main.py")],
     datas=datas,
-    hiddenimports=collect_submodules("lembra") + ["keyring.backends.Windows"],
+    # GdkPixbuf leva os leitores de imagem (inclusive SVG, usado pelos ícones).
+    hiddenimports=collect_submodules("lembra") + ["keyring.backends.Windows", "gi.repository.GdkPixbuf"],
     hookspath=[os.path.join(HERE, "hooks")],
     hooksconfig={
         "gi": {
