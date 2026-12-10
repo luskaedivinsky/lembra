@@ -187,7 +187,8 @@ fun LembraScreen() {
                                 Text(when (person.days) { 0 -> "É hoje!"; 1 -> "Amanhã"; else -> "Em ${person.days} dias" },
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            IconButton(onClick = { if (!busy) gift = person }) {
+                            // Abrir as dicas não disputa nada com a sincronização: funciona sempre.
+                            IconButton(onClick = { gift = person }) {
                                 Icon(painterResource(R.drawable.ic_gift),
                                     contentDescription = "Ideias de presente para ${person.name}",
                                     tint = MaterialTheme.colorScheme.primary)
