@@ -3,7 +3,6 @@ package io.github.luskaedivinsky.lembra
 
 import android.Manifest
 import android.content.ContentProviderOperation
-import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
@@ -12,7 +11,7 @@ import androidx.core.content.ContextCompat
 import java.util.UUID
 
 data class DeviceCalendar(val id: Long, val label: String, val identity: String,
-                          val alerts: Boolean)
+                          val alertLimit: Int)
 
 /** Only events carrying this installation's marker are managed. No remote credentials. */
 object CalendarSync {
@@ -28,12 +27,12 @@ object CalendarSync {
         val result = mutableListOf<DeviceCalendar>()
         context.contentResolver.query(CalendarContract.Calendars.CONTENT_URI,
             arrayOf("_id", "calendar_displayName", "account_name", "account_type", "name",
-                "allowedReminders"), "calendar_access_level>=?", arrayOf("500"), null)?.use { c ->
+                "allowedReminders", "maxReminders"), "calendar_access_level>=?", arrayOf("500"), null)?.use { c ->
             while (c.moveToNext()) {
                 val identity = listOf(c.getString(2), c.getString(3), c.getString(4)).joinToString("\n")
                 val allowed = c.getString(5)?.split(",") ?: emptyList()
                 result += DeviceCalendar(c.getLong(0), "${c.getString(1)} · ${c.getString(2)}",
-                    identity, "1" in allowed)
+                    identity, if ("1" in allowed) c.getInt(6).coerceIn(0, 2) else 0)
             }
         }
         return result
@@ -79,8 +78,8 @@ object CalendarSync {
             val deleted = p.optBoolean("deleted", false) || p.optInt("deleted", 0) == 1
             if (deleted) {
                 if (eventId != null) context.contentResolver.delete(
-                    ContentUris.withAppendedId(events, eventId), "calendar_id=? AND description=?",
-                    arrayOf(calendarId.toString(), marker))
+                    events, "_id=? AND calendar_id=? AND description=?",
+                    arrayOf(eventId.toString(), calendarId.toString(), marker))
                 continue
             }
             val values = ContentValues().apply {
@@ -94,20 +93,21 @@ object CalendarSync {
                 put("allDay", 1)
                 put("rrule", p.getString("rrule"))
                 put("availability", CalendarContract.Events.AVAILABILITY_FREE)
-                put("hasAlarm", if (selected.alerts) 1 else 0)
+                put("hasAlarm", if (selected.alertLimit > 0) 1 else 0)
             }
             val operations = arrayListOf<ContentProviderOperation>()
             if (eventId == null) {
                 operations += ContentProviderOperation.newInsert(events).withValues(values).build()
             } else {
-                operations += ContentProviderOperation.newUpdate(ContentUris.withAppendedId(events, eventId))
-                    .withSelection("calendar_id=? AND description=?", arrayOf(calendarId.toString(), marker))
+                operations += ContentProviderOperation.newUpdate(events)
+                    .withSelection("_id=? AND calendar_id=? AND description=?",
+                        arrayOf(eventId.toString(), calendarId.toString(), marker))
                     .withValues(values).withExpectedCount(1).build()
                 operations += ContentProviderOperation.newDelete(reminders)
                     .withSelection("event_id=?", arrayOf(eventId.toString())).build()
             }
-            if (selected.alerts) {
-                for (minutes in listOf(0, 1440)) {
+            if (selected.alertLimit > 0) {
+                for (minutes in listOf(0, 1440).take(selected.alertLimit)) {
                     val builder = ContentProviderOperation.newInsert(reminders)
                         .withValue("minutes", minutes).withValue("method", CalendarContract.Reminders.METHOD_ALERT)
                     if (eventId == null) builder.withValueBackReference("event_id", 0)
