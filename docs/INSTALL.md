@@ -14,7 +14,7 @@ GNOME. Baixe `Lembra-<versão>-linux-x86_64.flatpak` (ou `aarch64`) na página d
 
 ```sh
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install --user Lembra-0.1.0-linux-x86_64.flatpak
+flatpak install --user Lembra-0.1.1-linux-x86_64.flatpak
 flatpak run io.github.luskaedivinsky.Lembra
 ```
 

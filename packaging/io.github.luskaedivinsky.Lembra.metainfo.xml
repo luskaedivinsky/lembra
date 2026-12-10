@@ -38,10 +38,12 @@
     <display_length compare="ge">360</display_length>
   </requires>
   <releases>
-    <release version="0.1.0" date="2026-12-10">
+    <release version="0.1.1" date="2026-12-10" type="development">
       <description>
-        <p>Primeira versão empacotada: Flatpak no Linux e instalador no Windows.</p>
+        <p>Primeira versão empacotada: Flatpak no Linux e instalador no Windows,
+        com a janela GTK4 sem precisar do terminal. Projeto pessoal e experimental.</p>
       </description>
     </release>
+    <release version="0.1.0" date="2026-12-09" type="development"/>
   </releases>
 </component>

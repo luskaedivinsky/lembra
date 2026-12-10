@@ -1,6 +1,6 @@
 ; SPDX-License-Identifier: GPL-3.0-only
 ; Instalador por usuário (sem administrador). Compile com:
-;   iscc /DAppVersion=0.1.0 packaging\windows\lembra.iss
+;   iscc /DAppVersion=0.1.1 packaging\windows\lembra.iss
 ; depois de gerar dist\Lembra com o PyInstaller.
 #ifndef AppVersion
   #define AppVersion "0.0.0"
