@@ -10,6 +10,9 @@ pacote `src/lembra` fornece regras, SQLite, ICS e backup para ambas as interface
 Android 8.0 (API 26) ou superior, **64 bits**: ARM64 e x86_64. Sem suporte a aparelhos
 de 32 bits. Interface em português e tema claro/escuro conforme o sistema.
 
+Baixe a versão publicada em [Releases do Android](https://github.com/luskaedivinsky/lembra/releases/tag/android-v0.2.0-alpha1).
+O arquivo `lembra-0.2.0-alpha1.apk` é o instalador; o código-fonte ZIP não é instalável.
+
 O fluxo [Android no GitHub Actions](https://github.com/luskaedivinsky/lembra/actions/workflows/android.yml)
 compila, executa testes no emulador Android 15 e, **somente se passarem**, publica o
 artefato `lembra-android-0.2.0-alpha1`. Extraia seu ZIP e abra o APK no celular.
