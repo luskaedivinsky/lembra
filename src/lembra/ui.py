@@ -10,6 +10,7 @@ from .core import Birthday, upcoming
 from .ical import export_calendar
 from .reminders import deliver
 from .store import Store
+from .windows import is_windows, notify_birthday
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -168,14 +169,23 @@ class Application(Adw.Application):
             self.rows.append(row)
         self.empty.set_visible(not self.rows)
 
+    def announce(self, person, when):
+        if is_windows():
+            # GNotification não tem entrega real no Windows; usa o toast nativo.
+            notify_birthday(person, when)
+            return
+        note = Gio.Notification.new("Hoje é dia de celebrar!")
+        note.set_body(f"É aniversário de {person.name}.")
+        self.send_notification("birthday-" + person.id, note)
+
     def tick(self):
         self.refresh()
-
-        def notify(person, _when):
-            note = Gio.Notification.new("Hoje é dia de celebrar!")
-            note.set_body(f"É aniversário de {person.name}.")
-            self.send_notification("birthday-" + person.id, note)
-        deliver(self.store, notify)
+        try:
+            deliver(self.store, self.announce)
+        except Exception as exc:
+            # Uma exceção aqui removeria o timer do GLib e os avisos parariam até reabrir.
+            self.status.set_label(f"Não foi possível exibir a notificação ({type(exc).__name__}). "
+                                  "Nova tentativa em 1 minuto.")
         return True
 
     def background(self, work, success="Agenda atualizada"):

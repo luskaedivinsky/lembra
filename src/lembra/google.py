@@ -3,6 +3,7 @@
 import json
 from datetime import timedelta
 
+from . import vault
 from .locking import profile_lock
 from .store import Store
 
@@ -11,14 +12,13 @@ SERVICE = "lembra.google"
 
 
 def credentials(store: Store, client_file=None, interactive=False):
-    import keyring
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
     from google_auth_oauthlib.flow import InstalledAppFlow
 
     # O identificador do cofre é por perfil; nenhum token é gravado em SQLite.
     profile = str(store.path.resolve())
-    raw = keyring.get_password(SERVICE, profile)
+    raw = vault.load(SERVICE, profile)
     creds = Credentials.from_authorized_user_info(json.loads(raw), SCOPES) if raw else None
     if creds and creds.expired and creds.refresh_token:
         creds.refresh(Request())
@@ -29,15 +29,12 @@ def credentials(store: Store, client_file=None, interactive=False):
         creds = flow.run_local_server(port=0, open_browser=True, timeout_seconds=180,
                                       authorization_prompt_message="Autorize no navegador.",
                                       success_message="Google conectado. Pode fechar esta aba.")
-    keyring.set_password(SERVICE, profile, creds.to_json())
+    vault.save(SERVICE, profile, creds.to_json())
     return creds
 
 
 def disconnect(store):
-    import keyring
-    profile = str(store.path.resolve())
-    if keyring.get_password(SERVICE, profile):
-        keyring.delete_password(SERVICE, profile)
+    vault.delete(SERVICE, str(store.path.resolve()))
     store.set("google_auto_sync", False)
     # Mantém calendar_id para reconectar sem criar uma agenda duplicada.
 
