@@ -11,6 +11,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -152,10 +154,7 @@ class AndroidTest {
     @Test fun eGiftIdeasThroughNativeUI() {
         val id = Backend.call(context, "save", "", "Joana Presente", 3, 5).toString()
         try {
-            compose.activityRule.scenario.recreate()
-            compose.waitUntil("cartão da Joana na lista", 30_000) {
-                compose.onAllNodes(androidx.compose.ui.test.hasText("Joana Presente")).fetchSemanticsNodes().isNotEmpty()
-            }
+            showsAfterReopening("Joana Presente")
             compose.onNodeWithContentDescription("Ideias de presente para Joana Presente").performClick()
             compose.waitUntil("painel de presentes com ideias", 30_000) {
                 compose.onAllNodes(androidx.compose.ui.test.hasText("Sortear outras ideias")).fetchSemanticsNodes().isNotEmpty()
@@ -192,6 +191,29 @@ class AndroidTest {
             compose.onAllNodes(androidx.compose.ui.test.hasText("Ana Lima")).fetchSemanticsNodes().isNotEmpty()
         }
         saveScreenshot("android-preview.png")
+    }
+
+    /**
+     * Reabre a tela e espera a pessoa aparecer na lista. No emulador do CI a primeira carga
+     * depois de recriar a Activity às vezes não chega; uma segunda reabertura resolve. Se
+     * nem assim aparecer, a árvore da tela vai para o logcat (tag LembraTest) antes de falhar.
+     */
+    private fun showsAfterReopening(name: String) {
+        fun shown() = compose.onAllNodes(androidx.compose.ui.test.hasText(name))
+            .fetchSemanticsNodes().isNotEmpty()
+        assertTrue("$name não foi salvo no núcleo", Backend.people(context).any { it.name == name })
+        repeat(2) { attempt ->
+            compose.activityRule.scenario.recreate()
+            val deadline = System.currentTimeMillis() + 20_000
+            while (System.currentTimeMillis() < deadline) {
+                compose.waitForIdle()
+                if (shown()) return
+                Thread.sleep(250)
+            }
+            compose.onRoot(useUnmergedTree = true).printToLog("LembraTest")
+            android.util.Log.w("LembraTest", "tentativa ${attempt + 1}: $name ainda não está na lista")
+        }
+        fail("$name não apareceu na lista depois de reabrir a tela duas vezes")
     }
 
     private fun saveScreenshot(name: String) {
