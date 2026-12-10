@@ -48,7 +48,7 @@ jobs:
           disable-animations: true
           script: |
             gradle -p android connectedDebugAndroidTest --stacktrace
-            adb pull /sdcard/Android/data/io.github.luskaedivinsky.lembra/files/android-preview.png android-preview.png
+            adb pull /sdcard/Pictures/Lembra/android-preview.png android-preview.png
       - name: Collect installable preview
         run: |
           mkdir -p android-package
