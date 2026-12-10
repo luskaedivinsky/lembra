@@ -2,6 +2,8 @@
 package io.github.luskaedivinsky.lembra
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -23,9 +25,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -79,6 +83,11 @@ fun LembraScreen() {
     var edited by remember { mutableStateOf<Person?>(null) }
     var settings by remember { mutableStateOf(false) }
     var delete by remember { mutableStateOf<Person?>(null) }
+    var gift by remember { mutableStateOf<Person?>(null) }
+    val version = remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+            .getOrNull() ?: ""
+    }
     var calendars by remember { mutableStateOf<List<DeviceCalendar>?>(null) }
     var calendarLabel by remember { mutableStateOf(CalendarSync.preferences(context).getString("label", null)) }
 
@@ -166,7 +175,8 @@ fun LembraScreen() {
                 items(visible, key = { it.id }) { person ->
                     ElevatedCard(onClick = { if (!busy) { edited = person; editor = true } },
                         modifier = Modifier.fillMaxWidth()) {
-                        Row(Modifier.padding(18.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Row(Modifier.padding(18.dp), horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
                             Surface(color = MaterialTheme.colorScheme.secondaryContainer,
                                 shape = MaterialTheme.shapes.medium) {
                                 Text(String.format(Locale.ROOT, "%02d/%02d", person.day, person.month),
@@ -177,12 +187,18 @@ fun LembraScreen() {
                                 Text(when (person.days) { 0 -> "É hoje!"; 1 -> "Amanhã"; else -> "Em ${person.days} dias" },
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                            IconButton(onClick = { if (!busy) gift = person }) {
+                                Icon(painterResource(R.drawable.ic_gift),
+                                    contentDescription = "Ideias de presente para ${person.name}",
+                                    tint = MaterialTheme.colorScheme.primary)
+                            }
                         }
                     }
                 }
             }
         }
     }
+    gift?.let { person -> GiftSheet(person, onDismiss = { gift = null }) }
     if (editor) PersonEditor(edited, onDismiss = { editor = false }, onSave = { name, day, month ->
         val personId = edited?.id ?: ""
         editor = false
@@ -231,7 +247,7 @@ fun LembraScreen() {
                 TextButton(onClick = { restore.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Importar backup") }
                 TextButton(onClick = { export.launch("aniversarios.ics") }) { Text("Exportar ICS") }
                 HorizontalDivider()
-                Text("Lembra 0.2.0-alpha1 · Software livre GPLv3. Seus dados ficam no aparelho; só são enviados à agenda quando você conecta. Sem anúncios ou telemetria.")
+                Text("Lembra $version · Software livre GPLv3. Seus dados ficam no aparelho; só são enviados à agenda quando você conecta. Sem anúncios ou telemetria.")
                 TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW,
                     Uri.parse("https://github.com/luskaedivinsky/lembra"))) }) { Text("Código e manifesto") }
             }
@@ -278,4 +294,117 @@ private fun PersonEditor(person: Person?, onDismiss: () -> Unit,
                 runCatching { LocalDate.of(2000, m, d) }.isFailure) error = "Confira o nome e uma data válida."
             else onSave(name.trim(), d, m)
         }) { Text("Salvar") } }, dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } })
+}
+
+/** Dicas de presente: mesmo gerador do desktop, rodando no Python embutido, sem rede. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GiftSheet(person: Person, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var profile by remember { mutableStateOf<GiftProfile?>(null) }
+    var gender by remember { mutableStateOf("") }
+    var relation by remember { mutableStateOf("") }
+    var budget by remember { mutableStateOf("") }
+    var suggested by remember { mutableStateOf(false) }
+    var ideas by remember { mutableStateOf<GiftIdeas?>(null) }
+    var notice by remember { mutableStateOf<String?>(null) }
+
+    fun draw(save: Boolean) {
+        scope.launch {
+            try {
+                ideas = withContext(Dispatchers.IO) {
+                    Backend.giftIdeas(context, person.id, gender, relation, budget, save)
+                }
+                notice = null
+            } catch (_: Exception) { notice = "Não foi possível sortear agora. Tente de novo." }
+        }
+    }
+    LaunchedEffect(person.id) {
+        try {
+            val loaded = withContext(Dispatchers.IO) { Backend.giftProfile(context, person.id) }
+            gender = loaded.gender; relation = loaded.relation; budget = loaded.budget
+            suggested = loaded.suggested
+            profile = loaded
+            draw(false)
+        } catch (_: Exception) { notice = "Não foi possível abrir as ideias para esta pessoa." }
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)
+            .padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Ideias de presente", style = MaterialTheme.typography.headlineSmall,
+                fontFamily = FontFamily.Serif)
+            Text(person.name, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val loaded = profile
+            if (loaded == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+            else {
+                GiftChoices("Tratamento", loaded.genders, gender) {
+                    gender = it; suggested = false; draw(true)
+                }
+                if (suggested) Text("Sugerido pelo nome. Pode mudar.",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                GiftChoices("Relação", loaded.relations, relation) { relation = it; draw(true) }
+                GiftChoices("Quanto gastar", loaded.budgets, budget) { budget = it; draw(true) }
+            }
+            ideas?.let { result ->
+                Text("PRESENTES", style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary)
+                result.gifts.forEach { IdeaCard(it) }
+                Text("PARA TORNAR O DIA ESPECIAL", style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary)
+                IdeaCard(result.moment)
+                Text("MENSAGEM", style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary)
+                Surface(color = MaterialTheme.colorScheme.secondaryContainer,
+                    shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
+                    Text(result.message, Modifier.padding(16.dp))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = {
+                        context.getSystemService(ClipboardManager::class.java)
+                            .setPrimaryClip(ClipData.newPlainText("Mensagem de aniversário", result.message))
+                        notice = "Mensagem copiada."
+                    }) { Text("Copiar") }
+                    TextButton(onClick = {
+                        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, result.message)
+                        context.startActivity(Intent.createChooser(send, "Enviar mensagem"))
+                    }) { Text("Compartilhar") }
+                }
+                Button(onClick = { draw(false) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Text("Sortear outras ideias")
+                }
+            }
+            notice?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+            Text("As ideias são geradas no aparelho. Nenhum nome é enviado para a internet.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GiftChoices(label: String, options: List<Pair<String, String>>, selected: String,
+                        onSelect: (String) -> Unit) {
+    Text(label, style = MaterialTheme.typography.titleSmall)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { (key, text) ->
+            FilterChip(selected = key == selected, onClick = { if (key != selected) onSelect(key) },
+                label = { Text(text) })
+        }
+    }
+}
+
+@Composable
+private fun IdeaCard(idea: GiftIdea) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(idea.title, style = MaterialTheme.typography.titleSmall)
+            Text(idea.detail, style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }

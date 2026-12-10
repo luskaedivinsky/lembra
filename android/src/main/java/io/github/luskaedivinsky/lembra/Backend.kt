@@ -12,6 +12,14 @@ import java.time.LocalDate
 data class Person(val id: String, val name: String, val day: Int, val month: Int,
                   val next: String, val days: Int)
 
+data class GiftIdea(val title: String, val detail: String)
+data class GiftIdeas(val gifts: List<GiftIdea>, val moment: GiftIdea, val message: String)
+/** Opções em pares (chave, rótulo), na ordem definida pelo núcleo Python. */
+data class GiftProfile(val gender: String, val relation: String, val budget: String,
+                       val suggested: Boolean, val genders: List<Pair<String, String>>,
+                       val relations: List<Pair<String, String>>,
+                       val budgets: List<Pair<String, String>>)
+
 object Backend {
     private var api: PyObject? = null
     @Synchronized fun call(context: Context, method: String, vararg args: Any): PyObject {
@@ -31,5 +39,23 @@ object Backend {
     fun records(context: Context): List<JSONObject> {
         val array = JSONArray(call(context, "calendar_records").toString())
         return (0 until array.length()).map { array.getJSONObject(it) }
+    }
+
+    fun giftProfile(context: Context, personId: String): GiftProfile {
+        val p = JSONObject(call(context, "gift_profile", personId).toString())
+        fun options(key: String): List<Pair<String, String>> {
+            val o = p.getJSONObject(key)
+            return o.keys().asSequence().map { it to o.getString(it) }.toList()
+        }
+        return GiftProfile(p.getString("gender"), p.getString("relation"), p.getString("budget"),
+            p.getBoolean("suggested"), options("genders"), options("relations"), options("budgets"))
+    }
+    fun giftIdeas(context: Context, personId: String, gender: String, relation: String,
+                  budget: String, save: Boolean): GiftIdeas {
+        val r = JSONObject(call(context, "gift_ideas", personId, gender, relation, budget, save).toString())
+        fun idea(o: JSONObject) = GiftIdea(o.getString("title"), o.getString("detail"))
+        val gifts = r.getJSONArray("gifts")
+        return GiftIdeas((0 until gifts.length()).map { idea(gifts.getJSONObject(it)) },
+            idea(r.getJSONObject("moment")), r.getString("message"))
     }
 }

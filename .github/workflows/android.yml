@@ -26,9 +26,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
+      - name: Versão do APK (android/build.gradle.kts)
+        run: echo "ANDROID_VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' android/build.gradle.kts)" >> "$GITHUB_ENV"
       - name: Test shared Python backend
         run: |
-          python -m pip install '.[google,dev]'
+          python -m pip install '.[google,microsoft,dev]'
           python -m unittest discover -s tests -v
           ruff check src tests
       - name: Build APK and instrumentation tests
@@ -49,18 +51,19 @@ jobs:
           script: |
             gradle -p android connectedDebugAndroidTest --stacktrace
             adb pull /sdcard/Pictures/Lembra/android-preview.png android-preview.png
+            adb pull /sdcard/Pictures/Lembra/android-gifts.png android-gifts.png
       - name: Collect installable preview
         run: |
           mkdir -p android-package
-          cp android/build/outputs/apk/debug/*.apk android-package/lembra-0.2.0-alpha1.apk
+          cp android/build/outputs/apk/debug/*.apk "android-package/lembra-$ANDROID_VERSION.apk"
           cp LICENSE android-package/LICENSE
           cp docs/ANDROID.md android-package/ANDROID.md
-          cp android-preview.png android-package/android-preview.png
+          cp android-preview.png android-gifts.png android-package/
           cd android-package
-          sha256sum lembra-0.2.0-alpha1.apk > SHA256SUMS
+          sha256sum "lembra-$ANDROID_VERSION.apk" > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: lembra-android-0.2.0-alpha1
+          name: lembra-android-${{ env.ANDROID_VERSION }}
           path: android-package/
           retention-days: 30
           if-no-files-found: error

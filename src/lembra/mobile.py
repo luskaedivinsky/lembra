@@ -4,6 +4,7 @@ import json
 from dataclasses import asdict
 from datetime import UTC, date, datetime
 
+from . import gifts
 from .core import Birthday, upcoming
 from .ical import export_calendar
 from .store import Store
@@ -84,3 +85,29 @@ class MobileAPI:
     def unclaim(self, person_id, today_iso):
         self.store.unclaim(person_id, today_iso, "android")
         return True
+
+    def _person(self, person_id):
+        person = next((p for p in self.store.all() if p.id == person_id), None)
+        if person is None:
+            raise ValueError("Cadastro não encontrado.")
+        return person
+
+    def gift_profile(self, person_id):
+        """Perfil salvo (ou sugerido pelo nome) e as opções, com rótulos para a interface."""
+        profile = gifts.load_profile(self.store, self._person(person_id))
+        return json.dumps(dict(profile, genders=gifts.GENDERS, relations=gifts.RELATIONS,
+                               budgets=gifts.BUDGETS), ensure_ascii=False)
+
+    def gift_ideas(self, person_id, gender, relation, budget, save):
+        """Sorteia ideias; com save=True guarda o perfil escolhido. Tudo local, sem rede."""
+        person = self._person(person_id)
+        if save:
+            gifts.save_profile(self.store, person, gender, relation, budget)
+        elif gender not in gifts.GENDERS or relation not in gifts.RELATIONS \
+                or budget not in gifts.BUDGETS:
+            raise ValueError("Perfil de presente inválido.")
+        result = gifts.suggest(person, gender, relation, budget)
+        idea = lambda i: {"title": i.title, "detail": i.detail}  # noqa: E731
+        return json.dumps({"gifts": [idea(i) for i in result["gifts"]],
+                           "moment": idea(result["moment"]), "message": result["message"]},
+                          ensure_ascii=False)

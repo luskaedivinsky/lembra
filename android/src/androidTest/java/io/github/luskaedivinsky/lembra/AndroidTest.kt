@@ -9,6 +9,7 @@ import android.graphics.Bitmap
 import android.provider.CalendarContract
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
@@ -139,6 +140,36 @@ class AndroidTest {
         compose.onNodeWithText("Pessoa interface").performScrollTo().assertIsDisplayed()
     }
 
+    @Test fun eGiftIdeasThroughNativeUI() {
+        val id = Backend.call(context, "save", "", "Joana Presente", 3, 5).toString()
+        try {
+            compose.activityRule.scenario.recreate()
+            compose.waitUntil(30_000) {
+                compose.onAllNodes(androidx.compose.ui.test.hasText("Joana Presente")).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithContentDescription("Ideias de presente para Joana Presente").performClick()
+            compose.waitUntil(30_000) {
+                compose.onAllNodes(androidx.compose.ui.test.hasText("Sortear outras ideias")).fetchSemanticsNodes().isNotEmpty()
+            }
+            // Tratamento sugerido pelo nome, ainda não salvo.
+            assertTrue(Backend.giftProfile(context, id).suggested)
+            compose.onNodeWithText("Sugerido pelo nome. Pode mudar.").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Trabalho").performScrollTo().performClick()
+            compose.waitUntil(30_000) { Backend.giftProfile(context, id).relation == "trabalho" }
+            compose.waitUntil(30_000) {
+                compose.onAllNodes(androidx.compose.ui.test.hasText("Joana", substring = true))
+                    .fetchSemanticsNodes().size >= 2
+            }
+            compose.waitForIdle()
+            saveScreenshot("android-gifts.png")
+            val ideas = Backend.giftIdeas(context, id, "f", "trabalho", "ate150", false)
+            assertTrue(ideas.gifts.size >= 2)
+            assertTrue(ideas.message.contains("Joana"))
+        } finally {
+            Backend.call(context, "delete", id)
+        }
+    }
+
     @Test fun zPreview() {
         val today = LocalDate.now()
         listOf("Ana Lima" to today, "Bruno Santos" to today.plusDays(2),
@@ -150,12 +181,16 @@ class AndroidTest {
         compose.waitUntil(30_000) {
             compose.onAllNodes(androidx.compose.ui.test.hasText("Ana Lima")).fetchSemanticsNodes().isNotEmpty()
         }
+        saveScreenshot("android-preview.png")
+    }
+
+    private fun saveScreenshot(name: String) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.uiAutomation.takeScreenshot().useBitmap { bitmap ->
             // Shared media survives AGP uninstalling the app after instrumentation.
             val uri = requireNotNull(context.contentResolver.insert(
                 MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ContentValues().apply {
-                    put(MediaStore.Images.Media.DISPLAY_NAME, "android-preview.png")
+                    put(MediaStore.Images.Media.DISPLAY_NAME, name)
                     put(MediaStore.Images.Media.MIME_TYPE, "image/png")
                     put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Lembra")
                 }))

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Mesmo desenho de src/lembra/data/lembra-gift-symbolic.svg (desktop). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="16" android:viewportHeight="16">
+    <path android:fillColor="#FF000000"
+        android:pathData="M1,5h6v3H1zM9,5h6v3H9zM2,9h5v6H2zM9,9h5v6H9zM7.5,4.5c-1.5,-3 -4.6,-3.2 -4.1,-1.1 0.4,1.4 2.6,1.1 4.1,1.1zM8.5,4.5c1.5,-3 4.6,-3.2 4.1,-1.1 -0.4,1.4 -2.6,1.1 -4.1,1.1z" />
+</vector>

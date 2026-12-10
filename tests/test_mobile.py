@@ -51,6 +51,26 @@ class MobileTests(unittest.TestCase):
             self.api.restore(json.dumps(backup))
         self.assertEqual(self.api.store.all()[0].name, "Original")
 
+    def test_gift_profile_and_ideas_for_android(self):
+        person_id = self.api.save("", "Joana Prado", 3, 5)
+        profile = json.loads(self.api.gift_profile(person_id))
+        self.assertEqual((profile["gender"], profile["suggested"]), ("f", True))
+        self.assertEqual(profile["genders"]["f"], "Ela")
+        self.assertIn("trabalho", profile["relations"])
+        ideas = json.loads(self.api.gift_ideas(person_id, "f", "familia", "ate50", False))
+        self.assertGreaterEqual(len(ideas["gifts"]), 2)
+        self.assertTrue(all(i["title"] and i["detail"] for i in ideas["gifts"]))
+        self.assertIn("Joana", ideas["message"])
+        self.assertTrue(json.loads(self.api.gift_profile(person_id))["suggested"])
+        self.api.gift_ideas(person_id, "", "trabalho", "ate150", True)
+        saved = json.loads(self.api.gift_profile(person_id))
+        self.assertEqual((saved["gender"], saved["relation"], saved["suggested"]),
+                         ("", "trabalho", False))
+        with self.assertRaises(ValueError):
+            self.api.gift_ideas(person_id, "x", "amigo", "ate50", False)
+        with self.assertRaises(ValueError):
+            self.api.gift_profile("00000000-0000-0000-0000-000000000000")
+
     def test_edit_and_delete_are_visible_to_calendar(self):
         person_id = self.api.save("", "Ana", 1, 1)
         self.api.save(person_id, "Ana Maria", 2, 1)
